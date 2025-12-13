@@ -1,0 +1,68 @@
+{
+    "version": 1,
+    "language": "en",
+    "categories": [
+      { "id": "all", "label": "All", "icon": "grid_view" },
+      { "id": "sleep", "label": "Sleep", "icon": "bedtime" },
+      { "id": "lungs", "label": "Lungs", "icon": "pulmonology" },
+      { "id": "mood", "label": "Mood", "icon": "mood" },
+      { "id": "heart", "label": "Heart", "icon": "ecg_heart" },
+      { "id": "physical", "label": "Physical", "icon": "fitness_center" }
+    ],
+    "insights": [
+      {
+        "id": "ins_oxygen_001",
+        "categoryIds": ["sleep", "lungs", "physical"],
+        "title": "Oxygen Levels & Deep Sleep",
+        "subtitle": "How quitting supports restorative sleep.",
+        "heroImageKey": "lungs_green",
+        "science": [
+          "Smoking increases carbon monoxide exposure, reducing oxygen delivery.",
+          "After quitting, carbon monoxide drops and oxygen-related recovery supports sleep and activity."
+        ],
+        "timeline": [
+          { "afterMinutes": 0, "afterHours": 12, "label": "Carbon monoxide level drops toward normal." },
+          { "afterWeeks": 2, "label": "Circulation improves (range begins)." },
+          { "afterWeeks": 12, "label": "Circulation improves significantly (range ends)." }
+        ],
+        "evidenceLinks": [
+          {
+            "title": "WHO: Health benefits of smoking cessation (timeline)",
+            "url": "https://www.who.int/news-room/questions-and-answers/item/tobacco-health-benefits-of-smoking-cessation",
+            "publisher": "World Health Organization"
+          },
+          {
+            "title": "CDC: Benefits of Quitting Smoking",
+            "url": "https://www.cdc.gov/tobacco/about/benefits-of-quitting.html",
+            "publisher": "CDC"
+          }
+        ]
+      },
+      {
+        "id": "ins_heart_001",
+        "categoryIds": ["heart", "physical"],
+        "title": "Heart Rate Drops",
+        "subtitle": "Early cardiovascular improvements after quitting.",
+        "heroImageKey": "heart_dark",
+        "science": [
+          "Heart rate and blood pressure can begin to drop shortly after quitting."
+        ],
+        "timeline": [
+          { "afterMinutes": 20, "label": "Heart rate and blood pressure drop." }
+        ],
+        "evidenceLinks": [
+          {
+            "title": "WHO: Health benefits of smoking cessation",
+            "url": "https://www.who.int/news-room/questions-and-answers/item/tobacco-health-benefits-of-smoking-cessation",
+            "publisher": "World Health Organization"
+          },
+          {
+            "title": "AHA: Benefits of quitting smoking",
+            "url": "https://www.heart.org/en/healthy-living/healthy-lifestyle/quit-smoking-tobacco/the-benefits-of-quitting-smoking-now",
+            "publisher": "American Heart Association"
+          }
+        ]
+      }
+    ]
+  }
+  

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Health Insights List</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#13ec6d",
+                        "background-light": "#f6f8f7",
+                        "background-dark": "#102218",
+                        "surface-dark": "#1c2e24",
+                    },
+                    fontFamily: {
+                        "display": ["Manrope", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.5rem",
+                        "lg": "0.75rem",
+                        "xl": "1rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style>.hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+<style>
+        body {
+          min-height: max(884px, 100dvh);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="font-display bg-background-light text-slate-900 min-h-screen flex justify-center">
+<div class="relative w-full max-w-md h-full min-h-screen flex flex-col overflow-hidden bg-background-light shadow-2xl">
+<header class="flex items-center px-4 py-4 justify-between bg-background-light sticky top-0 z-10">
+<button class="flex size-10 items-center justify-center rounded-full hover:bg-black/5 transition-colors">
+<span class="material-symbols-outlined text-slate-900" style="font-size: 24px;">arrow_back</span>
+</button>
+<h1 class="text-lg font-bold leading-tight tracking-tight flex-1 text-center pr-2">Health Insights</h1>
+<button class="flex size-10 items-center justify-center rounded-full overflow-hidden border-2 border-transparent hover:border-primary transition-colors">
+<div class="bg-gray-300 w-full h-full flex items-center justify-center">
+<span class="material-symbols-outlined text-slate-600" style="font-size: 20px;">person</span>
+</div>
+</button>
+</header>
+<main class="flex-1 overflow-y-auto pb-20">
+<div class="px-4 pt-2 pb-6">
+<div class="flex flex-col items-stretch justify-start rounded-xl overflow-hidden shadow-lg bg-white group cursor-pointer transition-transform active:scale-[0.98]">
+<div class="w-full bg-center bg-no-repeat h-40 bg-cover relative" data-alt="abstract green energy waves representing recovery" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuA409AOSclxG1ERR7K_-0ywgTgi_HvAt8JfXEo3-oO33_VKNq0L2VMIcwqkUvbXCBxke5tHGWKXSx-zr7Nvx3qp28J-QCh7QDWzzm-Z8TPByyEhMPbwPlsjqPN9yxIiYOKYI5hsUWIWG4eSVtamka6y7H1w_bWgEjD5ZThw0AOiG-FduUX3c986FlQ532N08SYofUrNjciKpqWwqntPSbAjCqkAgEcUsjdleHVyxzWMZdTkbQfDLqFKYm1lEEfqypyrIK6LP9ejuw");'>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end p-4">
+<div class="bg-primary/90 text-background-dark text-xs font-bold px-2 py-1 rounded mb-1 inline-block backdrop-blur-sm">DAILY HIGHLIGHT</div>
+</div>
+</div>
+<div class="flex w-full flex-col gap-3 p-5">
+<div>
+<h2 class="text-xl font-bold leading-tight tracking-tight mb-1">Day 12: Oxygen Levels Normalizing</h2>
+<p class="text-slate-500 text-sm font-medium leading-relaxed">Your blood oxygen levels have returned to normal, making physical activity easier.</p>
+</div>
+<div class="flex items-center justify-between pt-2">
+<div class="flex -space-x-2">
+<div class="size-8 rounded-full bg-slate-200 border-2 border-white flex items-center justify-center text-[10px] font-bold">+2k</div>
+<div class="size-8 rounded-full bg-slate-200 border-2 border-white flex items-center justify-center text-[10px] font-bold">users</div>
+</div>
+<button class="flex items-center justify-center rounded-lg h-9 px-4 bg-primary text-background-dark text-sm font-bold shadow-lg shadow-primary/20 transition hover:bg-opacity-90">
+                                See Progress
+                            </button>
+</div>
+</div>
+</div>
+</div>
+<div class="flex gap-3 px-4 pb-6 overflow-x-auto hide-scrollbar snap-x">
+<button class="snap-start shrink-0 flex h-9 items-center justify-center gap-x-2 rounded-lg bg-primary text-background-dark pl-3 pr-4 shadow-sm transition-transform active:scale-95">
+<span class="material-symbols-outlined" style="font-size: 18px;">grid_view</span>
+<span class="text-sm font-bold">All</span>
+</button>
+<button class="snap-start shrink-0 flex h-9 items-center justify-center gap-x-2 rounded-lg bg-white border border-slate-200 pl-3 pr-4 hover:bg-slate-50 transition-colors">
+<span class="material-symbols-outlined text-primary" style="font-size: 18px;">bedtime</span>
+<span class="text-sm font-medium">Sleep</span>
+</button>
+<button class="snap-start shrink-0 flex h-9 items-center justify-center gap-x-2 rounded-lg bg-white border border-slate-200 pl-3 pr-4 hover:bg-slate-50 transition-colors">
+<span class="material-symbols-outlined text-primary" style="font-size: 18px;">pulmonology</span>
+<span class="text-sm font-medium">Lungs</span>
+</button>
+<button class="snap-start shrink-0 flex h-9 items-center justify-center gap-x-2 rounded-lg bg-white border border-slate-200 pl-3 pr-4 hover:bg-slate-50 transition-colors">
+<span class="material-symbols-outlined text-primary" style="font-size: 18px;">mood</span>
+<span class="text-sm font-medium">Mood</span>
+</button>
+<button class="snap-start shrink-0 flex h-9 items-center justify-center gap-x-2 rounded-lg bg-white border border-slate-200 pl-3 pr-4 hover:bg-slate-50 transition-colors">
+<span class="material-symbols-outlined text-primary" style="font-size: 18px;">ecg_heart</span>
+<span class="text-sm font-medium">Heart</span>
+</button>
+</div>
+<div class="flex flex-col gap-1 px-4">
+<div class="group flex items-center gap-4 bg-white p-4 rounded-xl cursor-pointer hover:bg-slate-50 transition-all border border-transparent shadow-sm mb-3">
+<div class="flex items-center gap-4 flex-1 min-w-0">
+<div class="flex items-center justify-center rounded-xl bg-primary/10 shrink-0 size-12 text-primary group-hover:scale-110 transition-transform duration-300">
+<span class="material-symbols-outlined" style="font-size: 24px;">bedtime</span>
+</div>
+<div class="flex flex-col justify-center gap-0.5 min-w-0">
+<p class="text-slate-900 text-base font-bold leading-tight truncate">REM Sleep &amp; Nicotine</p>
+<p class="text-slate-500 text-sm font-medium leading-normal line-clamp-2">Learn how nicotine withdrawal affects your dream cycles.</p>
+</div>
+</div>
+<div class="shrink-0 text-slate-400 group-hover:text-primary transition-colors">
+<span class="material-symbols-outlined" style="font-size: 24px;">chevron_right</span>
+</div>
+</div>
+<div class="group flex items-center gap-4 bg-white p-4 rounded-xl cursor-pointer hover:bg-slate-50 transition-all border border-transparent shadow-sm mb-3">
+<div class="flex items-center gap-4 flex-1 min-w-0">
+<div class="flex items-center justify-center rounded-xl bg-primary/10 shrink-0 size-12 text-primary group-hover:scale-110 transition-transform duration-300">
+<span class="material-symbols-outlined" style="font-size: 24px;">air</span>
+</div>
+<div class="flex flex-col justify-center gap-0.5 min-w-0">
+<p class="text-slate-900 text-base font-bold leading-tight truncate">Lung Capacity Boost</p>
+<p class="text-slate-500 text-sm font-medium leading-normal line-clamp-2">Why you might feel less winded walking up stairs today.</p>
+</div>
+</div>
+<div class="shrink-0 text-slate-400 group-hover:text-primary transition-colors">
+<span class="material-symbols-outlined" style="font-size: 24px;">chevron_right</span>
+</div>
+</div>
+<div class="group flex items-center gap-4 bg-white p-4 rounded-xl cursor-pointer hover:bg-slate-50 transition-all border border-transparent shadow-sm mb-3">
+<div class="flex items-center gap-4 flex-1 min-w-0">
+<div class="flex items-center justify-center rounded-xl bg-primary/10 shrink-0 size-12 text-primary group-hover:scale-110 transition-transform duration-300">
+<span class="material-symbols-outlined" style="font-size: 24px;">psychology</span>
+</div>
+<div class="flex flex-col justify-center gap-0.5 min-w-0">
+<p class="text-slate-900 text-base font-bold leading-tight truncate">Anxiety vs. Cravings</p>
+<p class="text-slate-500 text-sm font-medium leading-normal line-clamp-2">Distinguishing between the need for a smoke and general stress.</p>
+</div>
+</div>
+<div class="shrink-0 text-slate-400 group-hover:text-primary transition-colors">
+<span class="material-symbols-outlined" style="font-size: 24px;">chevron_right</span>
+</div>
+</div>
+<div class="group flex items-center gap-4 bg-white p-4 rounded-xl cursor-pointer hover:bg-slate-50 transition-all border border-transparent shadow-sm mb-3">
+<div class="flex items-center gap-4 flex-1 min-w-0">
+<div class="flex items-center justify-center rounded-xl bg-primary/10 shrink-0 size-12 text-primary group-hover:scale-110 transition-transform duration-300">
+<span class="material-symbols-outlined" style="font-size: 24px;">face</span>
+</div>
+<div class="flex flex-col justify-center gap-0.5 min-w-0">
+<p class="text-slate-900 text-base font-bold leading-tight truncate">Skin Regeneration</p>
+<p class="text-slate-500 text-sm font-medium leading-normal line-clamp-2">Improvements in elasticity and color return within weeks.</p>
+</div>
+</div>
+<div class="shrink-0 text-slate-400 group-hover:text-primary transition-colors">
+<span class="material-symbols-outlined" style="font-size: 24px;">chevron_right</span>
+</div>
+</div>
+<div class="group flex items-center gap-4 bg-white p-4 rounded-xl cursor-pointer hover:bg-slate-50 transition-all border border-transparent shadow-sm mb-3">
+<div class="flex items-center gap-4 flex-1 min-w-0">
+<div class="flex items-center justify-center rounded-xl bg-primary/10 shrink-0 size-12 text-primary group-hover:scale-110 transition-transform duration-300">
+<span class="material-symbols-outlined" style="font-size: 24px;">blood_pressure</span>
+</div>
+<div class="flex flex-col justify-center gap-0.5 min-w-0">
+<p class="text-slate-900 text-base font-bold leading-tight truncate">Heart Rate Drops</p>
+<p class="text-slate-500 text-sm font-medium leading-normal line-clamp-2">Just 20 minutes after quitting, your blood pressure drops.</p>
+</div>
+</div>
+<div class="shrink-0 text-slate-400 group-hover:text-primary transition-colors">
+<span class="material-symbols-outlined" style="font-size: 24px;">chevron_right</span>
+</div>
+</div>
+</div>
+<div class="h-10"></div>
+</main>
+<nav class="sticky bottom-0 w-full bg-white/90 backdrop-blur-md border-t border-slate-200 py-3 px-6 flex justify-between items-center z-20">
+<button class="flex flex-col items-center gap-1 text-slate-400 hover:text-primary transition-colors">
+<span class="material-symbols-outlined" style="font-size: 24px;">home</span>
+<span class="text-[10px] font-medium">Home</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-primary">
+<span class="material-symbols-outlined" style="font-size: 24px;">health_metrics</span>
+<span class="text-[10px] font-medium">Insights</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-slate-400 hover:text-primary transition-colors">
+<span class="material-symbols-outlined" style="font-size: 24px;">chat_bubble</span>
+<span class="text-[10px] font-medium">Community</span>
+</button>
+</nav>
+</div>
+
+</body></html>

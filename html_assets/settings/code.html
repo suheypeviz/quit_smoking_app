@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Settings - Financial Tracking</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#13ec6d",
+                        "background-light": "#f6f8f7",
+                        "background-dark": "#102218",
+                    },
+                    fontFamily: {
+                        "display": ["Manrope", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "2xl": "1rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style>
+        /* Custom utilities to ensure smooth font rendering */
+        body {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        /* Hide scrollbar for clean UI */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark text-[#111814] dark:text-white font-display transition-colors duration-200">
+<div class="relative flex h-auto min-h-screen w-full flex-col overflow-x-hidden max-w-md mx-auto bg-white dark:bg-[#102218] shadow-2xl border-x border-slate-100 dark:border-slate-900">
+<!-- Top App Bar -->
+<div class="sticky top-0 z-10 flex items-center bg-white/90 dark:bg-[#102218]/90 backdrop-blur-md p-4 pb-2 justify-between border-b border-transparent dark:border-slate-800">
+<button class="text-[#111814] dark:text-white flex size-12 shrink-0 items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+<span class="material-symbols-outlined text-2xl">arrow_back_ios_new</span>
+</button>
+<h2 class="text-[#111814] dark:text-white text-lg font-bold leading-tight tracking-[-0.015em] flex-1 text-center pr-12">Settings</h2>
+</div>
+<!-- Scrollable Content -->
+<div class="flex-1 flex flex-col p-4 space-y-6">
+<!-- Header Section -->
+<div class="flex flex-col gap-1 mt-2">
+<div class="flex items-center gap-3">
+<div class="p-2 bg-primary/20 rounded-xl text-primary flex items-center justify-center">
+<span class="material-symbols-outlined">savings</span>
+</div>
+<h3 class="text-[#111814] dark:text-white text-xl font-bold leading-tight tracking-[-0.015em]">Financial Tracking</h3>
+</div>
+<p class="text-slate-500 dark:text-slate-400 text-base font-normal leading-normal pt-2">
+                    Track your savings by entering how much you typically spent on smoking. This helps calculate your progress.
+                </p>
+</div>
+<!-- Frequency Selector -->
+<div>
+<label class="text-[#111814] dark:text-white text-sm font-bold leading-normal pb-3 block pl-1">Spending Frequency</label>
+<div class="flex p-1 bg-slate-100 dark:bg-slate-800/50 rounded-xl">
+<label class="flex cursor-pointer h-10 flex-1 items-center justify-center overflow-hidden rounded-lg px-2 transition-all has-[:checked]:bg-white dark:has-[:checked]:bg-slate-700 has-[:checked]:shadow-sm has-[:checked]:text-[#111814] dark:has-[:checked]:text-white text-slate-500 dark:text-slate-400 text-sm font-semibold leading-normal relative">
+<span class="truncate z-10">Daily</span>
+<input checked="" class="invisible w-0 absolute" name="frequency" type="radio" value="Daily"/>
+</label>
+<label class="flex cursor-pointer h-10 flex-1 items-center justify-center overflow-hidden rounded-lg px-2 transition-all has-[:checked]:bg-white dark:has-[:checked]:bg-slate-700 has-[:checked]:shadow-sm has-[:checked]:text-[#111814] dark:has-[:checked]:text-white text-slate-500 dark:text-slate-400 text-sm font-semibold leading-normal relative">
+<span class="truncate z-10">Weekly</span>
+<input class="invisible w-0 absolute" name="frequency" type="radio" value="Weekly"/>
+</label>
+<label class="flex cursor-pointer h-10 flex-1 items-center justify-center overflow-hidden rounded-lg px-2 transition-all has-[:checked]:bg-white dark:has-[:checked]:bg-slate-700 has-[:checked]:shadow-sm has-[:checked]:text-[#111814] dark:has-[:checked]:text-white text-slate-500 dark:text-slate-400 text-sm font-semibold leading-normal relative">
+<span class="truncate z-10">Per Pack</span>
+<input class="invisible w-0 absolute" name="frequency" type="radio" value="Per Pack"/>
+</label>
+</div>
+</div>
+<!-- Input Field -->
+<div class="flex flex-col">
+<label class="text-[#111814] dark:text-white text-sm font-bold leading-normal pb-3 block pl-1">Amount</label>
+<div class="relative group">
+<div class="absolute top-0 bottom-0 left-0 flex items-center justify-center pl-4 pointer-events-none">
+<span class="material-symbols-outlined text-slate-400 dark:text-slate-500 group-focus-within:text-primary transition-colors text-2xl">attach_money</span>
+</div>
+<input class="w-full bg-slate-50 dark:bg-slate-800/50 text-[#111814] dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-600 border-2 border-transparent focus:border-primary focus:ring-0 rounded-2xl h-20 pl-12 pr-4 text-3xl font-extrabold tracking-tight transition-all outline-none" inputmode="decimal" placeholder="0.00" type="number"/>
+<div class="absolute top-0 bottom-0 right-0 flex items-center justify-center pr-4">
+<div class="h-8 px-3 rounded-lg bg-slate-200 dark:bg-slate-700 flex items-center justify-center cursor-pointer hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
+<span class="text-xs font-bold text-slate-600 dark:text-slate-300">USD</span>
+<span class="material-symbols-outlined text-slate-600 dark:text-slate-300 text-sm ml-1">expand_more</span>
+</div>
+</div>
+</div>
+<p class="text-xs text-slate-400 mt-2 pl-1">Based on average prices in your region.</p>
+</div>
+<div class="flex-1"></div>
+<!-- Footer & Action -->
+<div class="mt-auto pt-6 pb-4">
+<button class="w-full h-14 bg-primary hover:bg-[#10d860] active:scale-[0.98] transition-all rounded-xl shadow-lg shadow-primary/20 flex items-center justify-center gap-2 group">
+<span class="text-[#111814] text-base font-bold">Save Changes</span>
+<span class="material-symbols-outlined text-[#111814] text-xl group-hover:translate-x-0.5 transition-transform">check</span>
+</button>
+<p class="text-center text-xs text-slate-400 dark:text-slate-500 mt-4 leading-relaxed px-4">
+                    We use this data to calculate how much money you save every hour you stay smoke-free. Your data stays on your device.
+                </p>
+</div>
+</div>
+</div>
+<!-- Visual Polish: Optional subtle background gradient decoration -->
+<div class="fixed top-0 left-0 w-full h-screen -z-10 bg-background-light dark:bg-background-dark overflow-hidden pointer-events-none">
+<div class="absolute top-[-10%] right-[-5%] w-[300px] h-[300px] bg-primary/5 rounded-full blur-[100px]"></div>
+<div class="absolute bottom-[-10%] left-[-5%] w-[200px] h-[200px] bg-primary/10 rounded-full blur-[80px]"></div>
+</div>
+</body></html>

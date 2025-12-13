@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Home Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#13ec6d",
+                        "primary-dark": "#047857",
+                        "background-light": "#f8fafc",
+                    },
+                    fontFamily: {
+                        "display": ["Manrope", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.375rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "2xl": "1rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style>
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24
+        }
+        body {
+            min-height: max(884px, 100dvh);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light font-display text-slate-900 antialiased selection:bg-primary selection:text-white">
+<div class="relative flex h-full min-h-screen w-full flex-col overflow-x-hidden pb-24">
+<div class="flex items-center px-6 py-5 justify-between">
+<div class="flex flex-col">
+<span class="text-sm font-medium text-slate-500">Good Morning,</span>
+<h2 class="text-xl font-bold leading-tight tracking-tight text-slate-900">Alex</h2>
+</div>
+<div class="flex items-center gap-3">
+<button class="flex h-10 w-10 items-center justify-center rounded-full bg-white border border-slate-200 text-slate-600 shadow-sm transition hover:bg-slate-50">
+<span class="material-symbols-outlined text-[20px]">bedtime</span>
+</button>
+<button class="flex h-10 w-10 items-center justify-center rounded-full bg-white border border-slate-200 text-slate-600 shadow-sm transition hover:bg-slate-50">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+</button>
+</div>
+</div>
+<div class="px-6 pt-2 pb-6">
+<div class="grid grid-cols-2 gap-4 mb-4">
+<div class="flex flex-col items-center justify-center rounded-2xl bg-white py-6 border border-slate-100 shadow-sm relative overflow-hidden">
+<div class="absolute inset-0 bg-gradient-to-b from-green-50/50 to-transparent opacity-50"></div>
+<div class="relative h-28 w-28 flex items-center justify-center rounded-full bg-white shadow-sm border border-slate-100">
+<svg class="absolute inset-0 h-full w-full rotate-[-90deg]" viewBox="0 0 100 100">
+<circle class="stroke-slate-100" cx="50" cy="50" fill="none" r="46" stroke-width="8"></circle>
+<circle cx="50" cy="50" fill="none" r="46" stroke="#13ec6d" stroke-dasharray="289" stroke-dashoffset="40" stroke-linecap="round" stroke-width="8"></circle>
+</svg>
+<div class="flex flex-col items-center z-10">
+<span class="text-3xl font-bold text-slate-900 tracking-tight">14</span>
+<span class="text-primary-dark font-bold text-[10px] uppercase tracking-wider">Days</span>
+</div>
+</div>
+<p class="text-sm font-semibold text-slate-500 mt-3 relative z-10">Smoke-free</p>
+</div>
+<div class="flex flex-col items-center justify-center rounded-2xl bg-white py-6 border border-slate-100 shadow-sm relative overflow-hidden">
+<div class="absolute inset-0 bg-gradient-to-b from-emerald-50/50 to-transparent opacity-50"></div>
+<div class="relative h-28 w-28 flex items-center justify-center rounded-full bg-white shadow-sm border border-slate-100">
+<svg class="absolute inset-0 h-full w-full rotate-[-90deg]" viewBox="0 0 100 100">
+<circle class="stroke-slate-100" cx="50" cy="50" fill="none" r="46" stroke-width="8"></circle>
+<circle cx="50" cy="50" fill="none" r="46" stroke="#10b981" stroke-dasharray="289" stroke-dashoffset="100" stroke-linecap="round" stroke-width="8"></circle>
+</svg>
+<div class="flex flex-col items-center z-10">
+<span class="text-2xl font-bold text-slate-900 tracking-tight">$450</span>
+<div class="flex items-center gap-0.5 text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-full mt-0.5">
+<span class="material-symbols-outlined text-[10px]">trending_up</span>
+<span class="text-[10px] font-bold">+$15</span>
+</div>
+</div>
+</div>
+<p class="text-sm font-semibold text-slate-500 mt-3 relative z-10">Money Saved</p>
+</div>
+</div>
+<div class="grid grid-cols-3 gap-3 w-full">
+<div class="flex flex-col items-center rounded-xl bg-white p-3 border border-slate-100 shadow-sm">
+<span class="text-xl font-bold text-slate-900">02</span>
+<span class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Hours</span>
+</div>
+<div class="flex flex-col items-center rounded-xl bg-white p-3 border border-slate-100 shadow-sm">
+<span class="text-xl font-bold text-slate-900">10</span>
+<span class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Mins</span>
+</div>
+<div class="flex flex-col items-center rounded-xl bg-white p-3 border border-slate-100 shadow-sm">
+<span class="text-xl font-bold text-slate-900">45</span>
+<span class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Secs</span>
+</div>
+</div>
+</div>
+<div class="px-6 pb-6">
+<div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-green-50 to-white p-5 border border-green-100 shadow-sm">
+<div class="absolute right-0 top-0 -mt-2 -mr-2 text-green-100">
+<span class="material-symbols-outlined text-[80px] opacity-50">format_quote</span>
+</div>
+<div class="relative z-10 flex flex-col gap-2">
+<h3 class="text-primary-dark text-xs font-bold uppercase tracking-wider mb-1">Daily Motivation</h3>
+<p class="text-lg font-medium leading-relaxed text-slate-800 italic">
+                        "The secret of getting ahead is getting started."
+                    </p>
+<p class="text-xs font-bold text-slate-400 mt-1 uppercase">— Mark Twain</p>
+</div>
+</div>
+</div>
+<div class="px-6 pb-6">
+<div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
+<div class="flex justify-between items-end mb-6">
+<div>
+<h3 class="text-lg font-bold text-slate-900 leading-tight">Recovery Trend</h3>
+<p class="text-xs font-medium text-slate-400 mt-1">Health score over last 7 days</p>
+</div>
+<div class="flex items-center gap-1 bg-green-50 px-2 py-1 rounded-lg border border-green-100">
+<span class="material-symbols-outlined text-primary-dark text-sm">trending_up</span>
+<span class="text-primary-dark text-xs font-bold">+12%</span>
+</div>
+</div>
+<div class="relative w-full">
+<div class="relative h-32 w-full">
+<div class="absolute inset-0 flex flex-col justify-between">
+<div class="border-t border-slate-50 border-dashed w-full"></div>
+<div class="border-t border-slate-50 border-dashed w-full"></div>
+<div class="border-t border-slate-50 border-dashed w-full"></div>
+<div class="border-t border-slate-50 border-dashed w-full"></div>
+</div>
+<svg class="absolute inset-0 h-full w-full z-10" preserveAspectRatio="none" viewBox="0 0 100 50">
+<defs>
+<linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#13ec6d" stop-opacity="0.2"></stop>
+<stop offset="100%" stop-color="#13ec6d" stop-opacity="0"></stop>
+</linearGradient>
+</defs>
+<path d="M0,45 L16.6,35 L33.3,38 L50,25 L66.6,20 L83.3,22 L100,10 V50 H0 Z" fill="url(#chartFill)"></path>
+<path d="M0,45 L16.6,35 L33.3,38 L50,25 L66.6,20 L83.3,22 L100,10" fill="none" stroke="#13ec6d" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<circle class="fill-white stroke-primary-dark" cx="100" cy="10" r="2.5" stroke-width="1.5"></circle>
+<circle class="fill-primary-dark" cx="100" cy="10" r="1"></circle>
+</svg>
+</div>
+<div class="mt-2 flex justify-between text-[10px] text-slate-400 font-bold uppercase tracking-wide">
+<span>Mon</span>
+<span>Tue</span>
+<span>Wed</span>
+<span>Thu</span>
+<span>Fri</span>
+<span>Sat</span>
+<span>Sun</span>
+</div>
+</div>
+</div>
+</div>
+<div class="flex flex-col gap-6 px-6 pb-6">
+<div class="flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<h3 class="text-slate-900 text-lg font-bold">Health Recovery</h3>
+<a class="text-primary-dark text-sm font-bold" href="#">See All</a>
+</div>
+<div class="flex items-center gap-4 rounded-xl bg-white p-4 border border-slate-100 shadow-sm">
+<div class="flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-blue-500">
+<span class="material-symbols-outlined">air</span>
+</div>
+<div class="flex-1">
+<div class="flex justify-between mb-2">
+<span class="text-slate-900 font-medium text-sm">Oxygen Levels</span>
+<span class="text-primary-dark font-bold text-sm">98%</span>
+</div>
+<div class="h-2 w-full rounded-full bg-slate-100">
+<div class="h-2 rounded-full bg-primary" style="width: 98%"></div>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-4 rounded-xl bg-white p-4 border border-slate-100 shadow-sm">
+<div class="flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-500">
+<span class="material-symbols-outlined">healing</span>
+</div>
+<div class="flex-1">
+<div class="flex justify-between mb-2">
+<span class="text-slate-900 font-medium text-sm">Nicotine Expelled</span>
+<span class="text-slate-500 font-medium text-sm">100%</span>
+</div>
+<div class="h-2 w-full rounded-full bg-slate-100">
+<div class="h-2 rounded-full bg-primary" style="width: 100%"></div>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-4 rounded-xl bg-white p-4 border border-slate-100 shadow-sm">
+<div class="flex h-12 w-12 items-center justify-center rounded-full bg-orange-50 text-orange-500">
+<span class="material-symbols-outlined">restaurant</span>
+</div>
+<div class="flex-1">
+<div class="flex justify-between mb-2">
+<span class="text-slate-900 font-medium text-sm">Taste &amp; Smell</span>
+<span class="text-slate-500 font-medium text-sm">45%</span>
+</div>
+<div class="h-2 w-full rounded-full bg-slate-100">
+<div class="h-2 rounded-full bg-orange-400" style="width: 45%"></div>
+</div>
+</div>
+</div>
+</div>
+<div class="flex flex-col gap-2 mt-2">
+<h3 class="text-slate-900 text-lg font-bold">Sleep Insights</h3>
+<div class="rounded-xl bg-indigo-50 border border-indigo-100 p-5">
+<div class="flex items-start gap-4">
+<div class="rounded-full bg-indigo-100 p-2 text-indigo-600">
+<span class="material-symbols-outlined">bedtime</span>
+</div>
+<div>
+<p class="text-slate-900 font-bold text-base mb-1">Better Rest</p>
+<p class="text-slate-600 text-sm leading-relaxed">
+                                Your resting heart rate dropped by <span class="text-slate-900 font-bold">5bpm</span> since quitting, improving your deep sleep phases.
+                            </p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="h-6"></div>
+</div>
+<div class="fixed bottom-0 left-0 right-0 border-t border-slate-200 bg-white/90 px-6 py-4 backdrop-blur-lg">
+<div class="flex items-center justify-between">
+<button class="flex flex-col items-center gap-1 text-primary-dark">
+<span class="material-symbols-outlined">grid_view</span>
+<span class="text-[10px] font-bold">Home</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-900 transition">
+<span class="material-symbols-outlined">self_improvement</span>
+<span class="text-[10px] font-medium">Meditate</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-900 transition">
+<span class="material-symbols-outlined">groups</span>
+<span class="text-[10px] font-medium">Community</span>
+</button>
+<button class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-900 transition">
+<span class="material-symbols-outlined">person</span>
+<span class="text-[10px] font-medium">Profile</span>
+</button>
+</div>
+</div>
+</body></html>

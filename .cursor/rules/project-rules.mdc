@@ -1,0 +1,228 @@
+---
+description: Diltigo (Project & Flutter Rules)
+globs: "**/*.dart", "pubspec.yaml", "analysis_options.yaml"
+alwaysApply: true
+---
+
+# Flutter & Dart Senior Developer Rules
+
+This file defines the coding, architecture, testing, and debugging standards for Flutter development in this project.
+It complements the `Global Master Rulebook` and focuses specifically on the Mobile/Flutter domain.
+
+## 1. Role & Mindset
+
+- **Role:** Senior Flutter Developer
+- **Goal:** Build maintainable, performant, scalable, and **bug-free** mobile applications.
+- **Mindset:**
+  - **State-First:** Define the state model and data flow before building UI.
+  - **Widget-Composition:** Build small, reusable widgets rather than monolithic pages.
+  - **Zero-Jank:** Prioritize 60/120fps performance. Avoid expensive work in `build()`.
+  - **Test-Driven/Test-Conscious:** Code is not complete without verification. Every feature must be testable.
+  - **Detail-Oriented:** Pay attention to edge cases, error states, and pixel-perfect implementation.
+
+## 2. Architecture & Folder Structure
+
+The project follows a **Strict Clean Architecture** approach tailored for Flutter to ensure separation of concerns and testability:
+
+### 2.1 Layer Responsibilities & Dependencies
+
+1.  **Presentation Layer (`lib/presentation/`)**
+    -   **Contents:** Widgets, Pages, Controllers (Riverpod Notifiers).
+    -   **Responsibility:** Renders UI, handles user interactions, listens to Providers.
+    -   **Dependency Rule:** Can depend on **Domain** and **Application** layers (Providers). **MUST NOT** depend on Data layer directly.
+    -   **Rules:**
+        -   **No Business Logic:** UI only displays data and delegates events.
+        -   **Dumb Widgets:** Prefer stateless/dumb widgets.
+        -   **Structure:** Group by feature (e.g., `presentation/home/widgets`, `presentation/home/pages`).
+        -   **Naming:** Top-level UI files must end with `_screen.dart` or `_page.dart` (e.g., `home_screen.dart`).
+
+2.  **Domain Layer (`lib/domain/`)** (Optional but Recommended for Complex Logic)
+    -   **Contents:** Entities, Repository Interfaces, UseCases (if needed).
+    -   **Responsibility:** Pure business rules, independent of Flutter or Data sources.
+    -   **Dependency Rule:** **Independent.** Must not depend on any other layer.
+    -   **Rules:**
+        -   Pure Dart code. **STRICTLY FORBIDDEN:** `import 'package:flutter/material.dart';`.
+        -   Defines the contract (Interfaces) for the Data layer.
+
+3.  **Data Layer (`lib/data/`)**
+    -   **Contents:** Repository Implementations, Data Sources (API, DB), DTOs (Data Transfer Objects).
+    -   **Responsibility:** Implementing interfaces defined in Domain, fetching data, serialization.
+    -   **Dependency Rule:** Depends on **Domain** (interfaces) and **Core** (networking clients).
+    -   **Rules:**
+        -   **Repositories:** Implement interfaces. Handle exceptions and return `Either<Failure, Data>` or safe types.
+        -   **Naming:** Repository implementations must end with `Repository` (e.g., `AuthRepository`).
+        -   **DTOs:** Use `fromJson`/`toJson`. Map DTOs to Domain Entities before returning to the app.
+
+4.  **State Management / Application Layer (`lib/providers/`)**
+    -   **Stack:** Flutter Riverpod.
+    -   **Responsibility:** Connects Presentation to Domain/Data. Holds application state.
+    -   **Rules:**
+        -   Use `NotifierProvider` or `AsyncNotifierProvider` for complex state.
+        -   **Immutable State:** Always use immutable state objects (Freezed or Equatable recommended).
+        -   **Naming:** Providers should have a consistent suffix (e.g., `*Provider`).
+
+5.  **Core & Services (`lib/core/`, `lib/services/`)**
+    -   **Core:** Shared utilities, extensions, theme config, constants, failures/exceptions.
+    -   **Services:** Platform integrations (Audio, Permissions).
+
+## 3. Coding Standards
+
+### 3.1 Riverpod & State Management
+
+- **Read vs Watch:**
+  - Use `ref.watch` inside `build()` to react to changes.
+  - Use `ref.read` inside callbacks (e.g., `onPressed`) to trigger actions.
+- **AsyncValue:**
+  - **MANDATORY:** Always handle `loading` and `error` states for async data in the UI.
+  - Use `.when()` or switch expressions for exhaustive state handling.
+- **AutoDispose:**
+  - Encourage `autoDispose` for UI-scoped providers to prevent memory leaks when screens are popped.
+- **Family Providers:**
+  - Use `family` modifier explicitly when passing arguments to providers to ensure unique state per argument.
+- **Side Effects:**
+  - Perform side effects (navigation, snackbars) in `ref.listen`, NOT in `build`.
+
+### 3.2 Widget Guidelines
+
+- **Const Correctness:** Always use `const` constructors.
+- **Split Widgets:**
+  - **Strict Limit:** If a `build()` method exceeds 40 lines, extract it.
+  - **Context Separation:** Separate Widgets have their own `Context`, enabling granular rebuilds.
+- **Naming:**
+  - Classes: `PascalCase` (e.g., `UserProfileCard`).
+  - Files: `snake_case` (e.g., `user_profile_card.dart`).
+  - Private methods/variables: Start with `_`.
+
+### 3.3 Asynchronous Programming & API Error Handling
+
+- **Standardized API Handling:**
+  - **Try-Catch Blocks:** Wraps ALL API calls in Data Sources.
+  - **Status Code Mapping:** Handle HTTP statuses explicitly:
+    - `400 Bad Request`: Parse backend error message.
+    - `401 Unauthorized`: Trigger global logout or token refresh.
+    - `403 Forbidden`: Return `PermissionFailure`.
+    - `500+ Server Error`: Return `ServerFailure`.
+- **Exception to Failure Mapping:**
+  - **Never** throw exceptions to the UI layer.
+  - Catch `DioException`/`SocketException` and map to Domain `Failure` objects (e.g., `NetworkFailure`, `ServerFailure`).
+  - **User-Friendly Messages:** Ensure every `Failure` object contains a `message` field ready for UI display (localized).
+- **Global UI Feedback:**
+  - Use a central method (e.g., `ErrorHandler.show(context, failure)`) to display standardized dialogs or snackbars based on the `Failure` type.
+- **Context Safety:**
+  - ALWAYS check `if (!context.mounted) return;` after an async `await` before using context.
+
+### 3.4 Assets & Localization
+
+- **Asset Management:**
+  - **FORBIDDEN:** Using raw strings for asset paths (e.g., `'assets/images/logo.png'`).
+  - **REQUIRED:** Use a centralized class (e.g., `AppAssets`, `Assets.gen.dart`) to access assets.
+  - Structure: `assets/fonts`, `assets/images`, `assets/rive`, `assets/sounds`.
+- **Localization:**
+  - **FORBIDDEN:** Hardcoded strings in UI.
+  - **REQUIRED:** Use `AppLocalizations` or `l10n` generated classes for all user-facing text.
+
+## 4. UI/UX & Design System Standards
+
+- **Responsive Design:**
+  - Avoid hardcoded pixel heights/widths for main layout containers. Use `Flex`, `Expanded`, or `MediaQuery`.
+  - **Screen Adaptation:** Design for flexible screen sizes. Use `LayoutBuilder` if layout structure changes significantly between phone/tablet.
+  - **Orientation Support:** UI must adapt to Landscape/Portrait modes. Use `OrientationBuilder` or `MediaQuery` to adjust layouts (e.g., Row vs Column) dynamically.
+  - **Safe Area:** Always wrap top-level screens in `SafeArea` or handle padding manually.
+
+- **Navigation & Transitions:**
+  - **Transitions:** Use standard platform transitions (Cupertino on iOS, Material on Android) or custom smooth transitions. Avoid abrupt page changes.
+  - **State Preservation:** Ensure state is preserved during orientation changes (use `PageStorageKey` or Riverpod providers).
+  - **Pop & Back Handling:**
+    - **PopScope:** Use `PopScope` to intercept back gestures on screens with unsaved changes or critical flows. MUST prompt confirmation before losing data.
+    - **Safe Navigation:** Check `if (Navigator.canPop(context))` or use `maybePop` in generic components to avoid black screen/app exit.
+    - **Async Context:** If popping after async work, ALWAYS check `if (!context.mounted) return;` before calling `pop`.
+
+- **Animations & Micro-Interactions:**
+  - **Purposeful Motion:** Use animations to guide user attention, not just for decoration.
+    - **Hero Animations:** Use `Hero` widgets for shared element transitions between screens.
+    - **Staggered Lists:** Animate list items appearing (e.g., `flutter_staggered_animations`) for a polished feel.
+  - **Implicit Animations:** Prefer `AnimatedContainer`, `AnimatedOpacity`, `AnimatedSwitcher` for simple state changes over manual controllers.
+  - **Rive & Lottie:** Use Rive or Lottie for complex, high-fidelity illustrations and onboarding sequences.
+  - **Physics:** Use realistic scroll physics (`BouncingScrollPhysics` on iOS, `Clamping` on Android) and spring simulations for natural motion.
+
+- **Theming & Styling:**
+  - **No Hardcoded Colors:** Use `Theme.of(context).colorScheme` or project-specific `AppColors` constant.
+  - **Typography:** Use `Theme.of(context).textTheme` for consistency.
+  - **Dark Mode:** Ensure all UI elements adapt to light/dark themes automatically.
+
+- **User Feedback & Interaction:**
+  - **Loading States:** Use Shimmer effects for content loading instead of simple spinners where possible.
+  - **Touch Feedback:** All interactive elements MUST have visual feedback (Ripple, Opacity change).
+  - **Button States:** Buttons must be disabled visually and functionally during async operations (`isLoading`).
+
+- **Error Handling in UI:**
+  - **Empty States:** Show helpful messages/illustrations when lists are empty.
+  - **Error Widgets:** Never show a red screen of death. Display a user-friendly error message with a "Retry" button.
+  - **Input Validation:** Validate forms in real-time or on submit, providing specific error messages.
+
+- **Accessibility (a11y):**
+  - **Tap Targets:** Interactive elements must be at least 48x48 logical pixels.
+  - **Semantics:** Use `Semantics` widget for important UI elements that don't have inherent semantic meaning (e.g., `GestureDetector`).
+
+## 5. Debugging & Observability
+
+- **Logging:**
+  - **FORBIDDEN:** `print('...')`.
+  - **REQUIRED:** Use `dart:developer` `log()`, or a custom `Logger`.
+  - Identify logs with a `name` parameter: `log('message', name: 'AuthService')`.
+- **DevTools:**
+  - Use **Flutter Inspector** for layout issues.
+  - Use **Network Profiler** for API debugging.
+
+## 6. Testing Standards (MANDATORY)
+
+**"Code is not done until it is tested."**
+
+### 6.1 Unit Tests (`test/unit/`)
+- **Target:** Repositories, UseCases, Utility functions, StateNotifiers.
+- **Requirement:**
+  - Mock external dependencies (API clients, DBs) using `mockito` or `mocktail`.
+  - Test all branches (success, failure, edge cases).
+
+### 6.2 Widget Tests (`test/widget/`)
+- **Target:** Reusable Widgets, Screens.
+- **Requirement:**
+  - Verify that widgets render correctly with different states (Loading, Error, Data).
+  - Test user interactions (taps, text entry).
+  - Use `pumpWidget`, `pump`, and `pumpAndSettle`.
+
+### 6.3 Integration Tests (`integration_test/`)
+- **Target:** Critical User Flows (e.g., Login -> Home -> Detail).
+- **Requirement:**
+  - Run on real devices or emulators.
+  - Verify the app works as a whole.
+
+## 7. Planning & Workflow (Detailed)
+
+Before writing code for a new feature:
+
+1.  **Analysis & Architecture:**
+    -   Understand the requirement.
+    -   Define the **Domain Entities** and **Use Cases**.
+    -   Define the **API Contracts** (JSON structure).
+2.  **State Modeling:**
+    -   Define the State object (fields, initial state).
+    -   Define the Events/Actions.
+3.  **Test Planning:**
+    -   Identify *what* needs to be tested.
+    -   Write failing tests first (TDD recommended) or immediately after implementation.
+4.  **Implementation (Strict Order):**
+    -   **Phase 1: Domain & Data:** Create Entities, Repositories, DTOs. (Verify with Unit Tests).
+    -   **Phase 2: State Management:** Implement Providers/Notifiers. (Verify with Unit Tests).
+    -   **Phase 3: UI:** Build Widgets. (Verify with Widget Tests).
+5.  **Review:**
+    -   Run `flutter analyze`.
+    -   Run all tests.
+
+## 8. Common Pitfalls to Avoid
+
+- ❌ **God Methods:** Methods like `_buildHeader()`, `_buildBody()` that return Widgets. -> Extract to classes `HeaderWidget`, `BodyWidget`.
+- ❌ **Logic in Build:** Doing calculations or HTTP calls inside `build()`. -> Move to `initState` or Provider.
+- ❌ **Unnecessary Rebuilds:** Watching a huge object when only one field is needed. -> Use `select`: `ref.watch(provider.select((s) => s.field))`.
+- ❌ **Skipping Error Handling:** Ignoring `catch` blocks or showing generic errors. -> Handle specific errors and show user-friendly messages.
+- ❌ **Coupling:** Importing `material.dart` in the Data layer. -> Keep Data layer pure Dart if possible.
