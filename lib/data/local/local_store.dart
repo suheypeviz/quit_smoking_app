@@ -6,6 +6,7 @@ class LocalStore {
   static const _kQuitDate = "quitDateTime";
   static const _kCigsPerDay = "cigarettesPerDay";
   static const _kFinancial = "financialTracking";
+  static const _kUserName = "userName";
 
   Future<void> setQuitDate(DateTime? dt) async {
     final sp = await SharedPreferences.getInstance();
@@ -44,5 +45,15 @@ class LocalStore {
       return FinancialTracking(frequency: SpendFrequency.daily, amount: 0, currencyCode: "USD");
     }
     return FinancialTracking.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+  }
+
+  Future<void> setUserName(String name) async {
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString(_kUserName, name);
+  }
+
+  Future<String> getUserName() async {
+    final sp = await SharedPreferences.getInstance();
+    return sp.getString(_kUserName) ?? 'Alex';
   }
 }

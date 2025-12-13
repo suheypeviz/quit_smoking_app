@@ -10,10 +10,12 @@ class UserRepository {
     final quit = await store.getQuitDate();
     final cigs = await store.getCigsPerDay();
     final fin = await store.getFinancial();
-    return UserProfile(quitDateTime: quit, cigarettesPerDay: cigs, financialTracking: fin);
+    final name = await store.getUserName();
+    return UserProfile(quitDateTime: quit, cigarettesPerDay: cigs, financialTracking: fin, name: name);
   }
 
   Future<void> saveQuitDate(DateTime? dt) => store.setQuitDate(dt);
   Future<void> saveCigsPerDay(int v) => store.setCigsPerDay(v);
   Future<void> saveFinancial(FinancialTracking v) => store.setFinancial(v);
+  Future<void> saveUserName(String name) => store.setUserName(name);
 }

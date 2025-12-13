@@ -139,12 +139,24 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          'Alex',
-                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 20,
-                              ),
+                        Row(
+                          children: [
+                            Text(
+                              p?.name ?? 'Alex',
+                              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 20,
+                                  ),
+                            ),
+                            const SizedBox(width: 8),
+                            IconButton(
+                              icon: const Icon(Icons.edit, size: 18),
+                              color: Colors.grey.shade600,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              onPressed: () => _showEditNameDialog(context, p?.name ?? 'Alex'),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -794,6 +806,51 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   static double _clamp01(double v) => v.clamp(0.0, 1.0);
+
+  Future<void> _showEditNameDialog(BuildContext context, String currentName) async {
+    final nameController = TextEditingController(text: currentName);
+    
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Edit Name'),
+        content: TextField(
+          controller: nameController,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Name',
+            hintText: 'Enter your name',
+            border: OutlineInputBorder(),
+          ),
+          maxLength: 50,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final newName = nameController.text.trim();
+              if (newName.isNotEmpty) {
+                Navigator.of(context).pop(newName);
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primary,
+              foregroundColor: AppTheme.backgroundDark,
+            ),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+
+    if (result != null && result.isNotEmpty) {
+      await userRepo.saveUserName(result);
+      await _load(); // Reload to update the UI
+    }
+  }
 }
 
 class _CircularProgressPainter extends CustomPainter {

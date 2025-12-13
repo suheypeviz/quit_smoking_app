@@ -1,8 +1,8 @@
-back arrow in insights and financial screens not going to the previous screen, but works when going back from an insight detail to insights screen.
-
-user name input
-
 dark mode button not working
+
+data is not persistent ?
+
+recovery trend graph is not matched with data
 
 share button not working
     add social networks
