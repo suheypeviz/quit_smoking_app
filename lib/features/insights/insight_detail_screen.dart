@@ -1,6 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../domain/models/health_insight.dart';
+import '../../domain/models/milestone_status.dart';
+import '../../domain/models/insight_category.dart';
+import '../../core/recovery/recovery_engine.dart';
+import '../../core/utils/icon_mapper.dart';
+import '../../data/local/local_store.dart';
+import '../../data/repositories/user_repository.dart';
+import '../../data/repositories/insights_repository.dart';
+import '../../data/local/asset_loader.dart';
 import '../../app/theme.dart';
 
 class InsightDetailScreen extends StatefulWidget {
@@ -14,29 +22,69 @@ class InsightDetailScreen extends StatefulWidget {
 class _InsightDetailScreenState extends State<InsightDetailScreen> {
   bool _expanded = false;
   String _selectedTimeframe = '7 Days';
+  DateTime? _quitDateTime;
+  List<InsightCategory>? _categories;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadQuitDate();
+    _loadCategories();
+  }
+
+  Future<void> _loadQuitDate() async {
+    final userRepo = UserRepository(LocalStore());
+    final profile = await userRepo.loadProfile();
+    if (mounted) {
+      setState(() {
+        _quitDateTime = profile.quitDateTime;
+      });
+    }
+  }
+
+  Future<void> _loadCategories() async {
+    final repo = InsightsRepository(AssetLoader());
+    final categories = await repo.getCategories();
+    if (mounted) {
+      setState(() {
+        _categories = categories;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final insight = widget.insight;
+    final sinceQuit = (_quitDateTime == null)
+        ? Duration.zero
+        : DateTime.now().difference(_quitDateTime!);
+
+    // Build timeline with status using RecoveryEngine
+    final timelineViews = RecoveryEngine.fromDurations(
+      sinceQuit: sinceQuit,
+      milestones: insight.timeline
+          .map((t) => (t.toDuration(), t.label))
+          .toList(),
+    );
     
-    // Get category icon and label
+    // Get category icon and label using IconMapper
     IconData categoryIcon = Icons.insights;
     String categoryLabel = 'Recovery';
-    if (insight.categoryIds.contains('sleep')) {
-      categoryIcon = Icons.bedtime;
-      categoryLabel = 'Sleep Recovery';
-    } else if (insight.categoryIds.contains('lungs')) {
-      categoryIcon = Icons.air;
-      categoryLabel = 'Lung Health';
-    } else if (insight.categoryIds.contains('mood')) {
-      categoryIcon = Icons.mood;
-      categoryLabel = 'Mood';
-    } else if (insight.categoryIds.contains('heart')) {
-      categoryIcon = Icons.favorite;
-      categoryLabel = 'Heart Health';
-    } else if (insight.categoryIds.contains('physical')) {
-      categoryIcon = Icons.fitness_center;
-      categoryLabel = 'Physical';
+    if (insight.categoryIds.isNotEmpty && _categories != null) {
+      final category = _categories!.firstWhere(
+        (c) => c.id == insight.categoryIds.first,
+        orElse: () => InsightCategory(id: '', label: 'Recovery', iconKey: 'grid_view'),
+      );
+      categoryIcon = IconMapper.fromKey(category.iconKey, fallback: Icons.insights);
+      categoryLabel = category.label;
+      // Add "Recovery" suffix for certain categories
+      if (category.id == 'sleep') {
+        categoryLabel = 'Sleep Recovery';
+      } else if (category.id == 'lungs') {
+        categoryLabel = 'Lung Health';
+      } else if (category.id == 'heart') {
+        categoryLabel = 'Heart Health';
+      }
     }
 
     return Scaffold(
@@ -471,25 +519,27 @@ class _InsightDetailScreenState extends State<InsightDetailScreen> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        ...insight.timeline.asMap().entries.map((entry) {
+                        ...timelineViews.asMap().entries.map((entry) {
                           final index = entry.key;
-                          final event = entry.value;
-                          final isFirst = index == 0;
-                          final duration = event.toDuration();
+                          final milestone = entry.value;
+                          final isCompleted = milestone.status == MilestoneStatus.completed;
+                          final isCurrent = milestone.status == MilestoneStatus.current;
+                          final isUpcoming = milestone.status == MilestoneStatus.upcoming;
+
                           String timeLabel = '';
-                          final weeks = duration.inDays ~/ 7;
+                          final weeks = milestone.at.inDays ~/ 7;
                           if (weeks > 0) {
                             timeLabel = '$weeks Weeks';
-                          } else if (duration.inDays > 0) {
-                            timeLabel = '${duration.inDays} Days';
-                          } else if (duration.inHours > 0) {
-                            timeLabel = '${duration.inHours} Hours';
+                          } else if (milestone.at.inDays > 0) {
+                            timeLabel = '${milestone.at.inDays} Days';
+                          } else if (milestone.at.inHours > 0) {
+                            timeLabel = '${milestone.at.inHours} Hours';
                           } else {
-                            timeLabel = '${duration.inMinutes} Minutes';
+                            timeLabel = '${milestone.at.inMinutes} Minutes';
                           }
 
                           return Padding(
-                            padding: EdgeInsets.only(bottom: index < insight.timeline.length - 1 ? 24 : 0),
+                            padding: EdgeInsets.only(bottom: index < timelineViews.length - 1 ? 24 : 0),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -499,10 +549,14 @@ class _InsightDetailScreenState extends State<InsightDetailScreen> {
                                       width: 12,
                                       height: 12,
                                       decoration: BoxDecoration(
-                                        color: isFirst ? AppTheme.primary : Colors.grey.shade300,
+                                        color: isCompleted
+                                            ? AppTheme.primary
+                                            : isCurrent
+                                                ? AppTheme.primaryDark
+                                                : Colors.grey.shade300,
                                         shape: BoxShape.circle,
                                         border: Border.all(color: Colors.white, width: 4),
-                                        boxShadow: isFirst
+                                        boxShadow: (isCompleted || isCurrent)
                                             ? [
                                                 BoxShadow(
                                                   color: AppTheme.primary.withOpacity(0.3),
@@ -532,17 +586,75 @@ class _InsightDetailScreenState extends State<InsightDetailScreen> {
                                         style: TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.bold,
-                                          color: isFirst ? AppTheme.primaryDark : Colors.grey.shade900,
+                                          color: isCompleted
+                                              ? AppTheme.primaryDark
+                                              : isCurrent
+                                                  ? AppTheme.primaryDark
+                                                  : Colors.grey.shade900,
                                         ),
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        event.label,
+                                        milestone.label,
                                         style: TextStyle(
                                           fontSize: 14,
                                           color: Colors.grey.shade600,
                                         ),
                                       ),
+                                      if (isCompleted)
+                                        Padding(
+                                          padding: const EdgeInsets.only(top: 4, left: 4),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Text('✅ ', style: TextStyle(fontSize: 14)),
+                                              Text(
+                                                'Completed',
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  color: AppTheme.primary,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        )
+                                      else if (isCurrent)
+                                        Padding(
+                                          padding: const EdgeInsets.only(top: 4, left: 4),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Text('⏳ ', style: TextStyle(fontSize: 14)),
+                                              Text(
+                                                'Current',
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  color: AppTheme.primaryDark,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        )
+                                      else if (isUpcoming)
+                                        Padding(
+                                          padding: const EdgeInsets.only(top: 4, left: 4),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Text('🔒 ', style: TextStyle(fontSize: 14)),
+                                              Text(
+                                                'Upcoming',
+                                                style: TextStyle(
+                                                  fontSize: 12,
+                                                  color: Colors.grey.shade600,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
                                     ],
                                   ),
                                 ),

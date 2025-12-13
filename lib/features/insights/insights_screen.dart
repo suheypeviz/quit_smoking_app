@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../data/local/asset_loader.dart';
 import '../../data/repositories/insights_repository.dart';
 import '../../domain/models/health_insight.dart';
+import '../../domain/models/insight_category.dart';
+import '../../core/utils/icon_mapper.dart';
 import '../../app/theme.dart';
 import 'insight_detail_screen.dart';
 
@@ -15,23 +17,17 @@ class _InsightsScreenState extends State<InsightsScreen> {
   final repo = InsightsRepository(AssetLoader());
   String selectedCategory = "all";
   late Future<List<HealthInsight>> future;
+  late Future<List<InsightCategory>> categoriesFuture;
 
   @override
   void initState() {
     super.initState();
     future = repo.getInsights();
+    categoriesFuture = repo.getCategories();
   }
 
   @override
   Widget build(BuildContext context) {
-    final categories = [
-      ("all", "All", Icons.grid_view),
-      ("sleep", "Sleep", Icons.bedtime),
-      ("lungs", "Lungs", Icons.air),
-      ("mood", "Mood", Icons.mood),
-      ("heart", "Heart", Icons.favorite),
-      ("physical", "Physical", Icons.fitness_center),
-    ];
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundLight,
@@ -90,36 +86,61 @@ class _InsightsScreenState extends State<InsightsScreen> {
                       if (all.isNotEmpty) _buildHeroCard(context, all.first),
 
                       // Category Filter Chips
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: categories.map((c) {
-                              final active = selectedCategory == c.$1;
-                              return Padding(
-                                padding: const EdgeInsets.only(right: 12),
-                                child: _buildCategoryChip(
-                                  context,
-                                  label: c.$2,
-                                  icon: c.$3,
-                                  isActive: active,
-                                  onTap: () => setState(() => selectedCategory = c.$1),
-                                ),
-                              );
-                            }).toList(),
-                          ),
-                        ),
+                      FutureBuilder<List<InsightCategory>>(
+                        future: categoriesFuture,
+                        builder: (context, categoriesSnap) {
+                          if (!categoriesSnap.hasData) {
+                            return const SizedBox.shrink();
+                          }
+                          final categories = categoriesSnap.data!;
+                          // Add "All" category at the beginning
+                          final allCategories = [
+                            InsightCategory(id: "all", label: "All", iconKey: "grid_view"),
+                            ...categories,
+                          ];
+
+                          return Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: allCategories.map((category) {
+                                  final active = selectedCategory == category.id;
+                                  final icon = IconMapper.fromKey(category.iconKey);
+                                  return Padding(
+                                    padding: const EdgeInsets.only(right: 12),
+                                    child: _buildCategoryChip(
+                                      context,
+                                      label: category.label,
+                                      icon: icon,
+                                      isActive: active,
+                                      onTap: () => setState(() => selectedCategory = category.id),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                            ),
+                          );
+                        },
                       ),
 
                       // Insights List
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Column(
-                          children: filtered.map((insight) {
-                            return _buildInsightItem(context, insight);
-                          }).toList(),
-                        ),
+                      FutureBuilder<List<InsightCategory>>(
+                        future: categoriesFuture,
+                        builder: (context, categoriesSnap) {
+                          if (!categoriesSnap.hasData) {
+                            return const SizedBox.shrink();
+                          }
+                          final categories = categoriesSnap.data!;
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Column(
+                              children: filtered.map((insight) {
+                                return _buildInsightItem(context, insight, categories);
+                              }).toList(),
+                            ),
+                          );
+                        },
                       ),
 
                       const SizedBox(height: 100), // Space for bottom nav
@@ -363,20 +384,18 @@ class _InsightsScreenState extends State<InsightsScreen> {
     );
   }
 
-  Widget _buildInsightItem(BuildContext context, HealthInsight insight) {
-    // Get icon based on first category
-    IconData icon = Icons.insights;
-    if (insight.categoryIds.contains('sleep')) {
-      icon = Icons.bedtime;
-    } else if (insight.categoryIds.contains('lungs')) {
-      icon = Icons.air;
-    } else if (insight.categoryIds.contains('mood')) {
-      icon = Icons.psychology;
-    } else if (insight.categoryIds.contains('heart')) {
-      icon = Icons.favorite;
-    } else if (insight.categoryIds.contains('physical')) {
-      icon = Icons.fitness_center;
+  Widget _buildInsightItem(BuildContext context, HealthInsight insight, List<InsightCategory> categories) {
+    // Get icon based on first category using IconMapper
+    String? iconKey;
+    if (insight.categoryIds.isNotEmpty) {
+      // Find the category by ID and use its iconKey
+      final category = categories.firstWhere(
+        (c) => c.id == insight.categoryIds.first,
+        orElse: () => InsightCategory(id: '', label: '', iconKey: 'grid_view'),
+      );
+      iconKey = category.iconKey;
     }
+    final icon = IconMapper.fromKey(iconKey, fallback: Icons.insights);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),

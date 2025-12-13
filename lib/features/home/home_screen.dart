@@ -5,8 +5,12 @@ import '../../data/local/local_store.dart';
 import '../../data/repositories/quotes_repository.dart';
 import '../../data/repositories/user_repository.dart';
 import '../../core/utils/money_utils.dart';
+import '../../core/recovery/recovery_engine.dart';
+import '../../core/recovery/recovery_metric.dart';
 import '../../domain/models/quote.dart';
 import '../../domain/models/user_profile.dart';
+import '../../domain/models/milestone_view.dart';
+import '../../domain/models/milestone_status.dart';
 import '../../app/theme.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -61,10 +65,52 @@ class _HomeScreenState extends State<HomeScreen> {
         ? 0.0
         : MoneyUtils.totalSaved(quitDateTime: quit, now: now, spendPerDay: spendPerDay);
 
-    // Recovery progress
-    final oxygenProgress = _clamp01(smokeFree.inHours / 12.0);
-    final nicotineProgress = _clamp01(smokeFree.inDays / 3.0);
-    final tasteSmellProgress = _clamp01(smokeFree.inDays / 14.0);
+    // Recovery progress using real engine
+    final oxygenProgress = RecoveryEngine.metricProgress(
+      sinceQuit: smokeFree,
+      metric: RecoveryMetric.oxygen,
+    );
+    final nicotineProgress = RecoveryEngine.metricProgress(
+      sinceQuit: smokeFree,
+      metric: RecoveryMetric.nicotineWithdrawal,
+    );
+    final tasteSmellProgress = RecoveryEngine.metricProgress(
+      sinceQuit: smokeFree,
+      metric: RecoveryMetric.tasteSmell,
+    );
+
+    // Get next milestones for subtitles
+    final oxygenTimeline = RecoveryEngine.metricTimeline(
+      sinceQuit: smokeFree,
+      metric: RecoveryMetric.oxygen,
+    );
+    final nicotineTimeline = RecoveryEngine.metricTimeline(
+      sinceQuit: smokeFree,
+      metric: RecoveryMetric.nicotineWithdrawal,
+    );
+    final tasteSmellTimeline = RecoveryEngine.metricTimeline(
+      sinceQuit: smokeFree,
+      metric: RecoveryMetric.tasteSmell,
+    );
+
+    final nextOxygen = oxygenTimeline.isNotEmpty
+        ? oxygenTimeline.firstWhere(
+            (m) => m.status == MilestoneStatus.current || m.status == MilestoneStatus.upcoming,
+            orElse: () => oxygenTimeline.last,
+          )
+        : null;
+    final nextNicotine = nicotineTimeline.isNotEmpty
+        ? nicotineTimeline.firstWhere(
+            (m) => m.status == MilestoneStatus.current || m.status == MilestoneStatus.upcoming,
+            orElse: () => nicotineTimeline.last,
+          )
+        : null;
+    final nextTasteSmell = tasteSmellTimeline.isNotEmpty
+        ? tasteSmellTimeline.firstWhere(
+            (m) => m.status == MilestoneStatus.current || m.status == MilestoneStatus.upcoming,
+            orElse: () => tasteSmellTimeline.last,
+          )
+        : null;
 
     // Calculate progress for circular indicators
     final daysProgress = _clamp01(days / 30.0); // 30 days = full circle
@@ -202,8 +248,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     icon: Icons.air,
                     iconColor: Colors.blue,
                     title: 'Oxygen Levels',
-                    value: '98%',
+                    value: '${(oxygenProgress * 100).round()}%',
                     progress: oxygenProgress,
+                    nextMilestone: nextOxygen,
                   ),
                   const SizedBox(height: 12),
                   _healthRecoveryItem(
@@ -211,8 +258,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     icon: Icons.healing,
                     iconColor: Colors.red,
                     title: 'Nicotine Expelled',
-                    value: '100%',
+                    value: '${(nicotineProgress * 100).round()}%',
                     progress: nicotineProgress,
+                    nextMilestone: nextNicotine,
                   ),
                   const SizedBox(height: 12),
                   _healthRecoveryItem(
@@ -220,9 +268,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     icon: Icons.restaurant,
                     iconColor: Colors.orange,
                     title: 'Taste & Smell',
-                    value: '45%',
+                    value: '${(tasteSmellProgress * 100).round()}%',
                     progress: tasteSmellProgress,
                     accentColor: Colors.orange,
+                    nextMilestone: nextTasteSmell,
                   ),
                 ],
               ),
@@ -592,6 +641,7 @@ class _HomeScreenState extends State<HomeScreen> {
     required String value,
     required double progress,
     Color? accentColor,
+    MilestoneView? nextMilestone,
   }) {
     final progressColor = accentColor ?? AppTheme.primary;
     return Container(
@@ -654,12 +704,37 @@ class _HomeScreenState extends State<HomeScreen> {
                     valueColor: AlwaysStoppedAnimation<Color>(progressColor),
                   ),
                 ),
+                if (nextMilestone != null && nextMilestone.status == MilestoneStatus.upcoming)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      'Next: ${nextMilestone.label} (${_formatDuration(nextMilestone.at)})',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Colors.grey.shade500,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
         ],
       ),
     );
+  }
+
+  String _formatDuration(Duration duration) {
+    final weeks = duration.inDays ~/ 7;
+    if (weeks > 0) {
+      return '${weeks}w';
+    } else if (duration.inDays > 0) {
+      return '${duration.inDays}d';
+    } else if (duration.inHours > 0) {
+      return '${duration.inHours}h';
+    } else {
+      return '${duration.inMinutes}m';
+    }
   }
 
   Widget _sleepInsightCard(BuildContext context) {
