@@ -2,11 +2,23 @@ dark mode button not working
 
 data is not persistent (?)
 
+hard-coded daily insight
+
 ------------
 some tweaks on calculations may be needed
 
 real-time update in home screen ?
+    timer
 ------------
 
 share button not working
     add social networks
+
+==========
+backend
+swagger
+flutter
+
+db instead of shared_preferences
+
+provider and state management

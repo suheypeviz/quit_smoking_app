@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/home/home_screen.dart';
 import '../features/insights/insights_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/settings/financial_tracking_screen.dart';
+import '../providers/navigation_provider.dart';
 import 'theme.dart';
 
 class MyApp extends StatelessWidget {
@@ -21,37 +23,26 @@ class MyApp extends StatelessWidget {
   }
 }
 
-class MainShell extends StatefulWidget {
+class MainShell extends ConsumerWidget {
   const MainShell({super.key});
 
-  static _MainShellState? of(BuildContext context) {
-    return context.findAncestorStateOfType<_MainShellState>();
+  static void navigateToTab(BuildContext context, WidgetRef ref, int index) {
+    ref.read(bottomNavIndexProvider.notifier).state = index;
   }
 
   @override
-  State<MainShell> createState() => _MainShellState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final currentIndex = ref.watch(bottomNavIndexProvider);
 
-class _MainShellState extends State<MainShell> {
-  int _currentIndex = 0;
+    final pages = const [
+      HomeScreen(),
+      InsightsScreen(),
+      FinancialTrackingScreen(),
+      ProfileScreen(),
+    ];
 
-  final _pages = const [
-    HomeScreen(),
-    InsightsScreen(),
-    FinancialTrackingScreen(),
-    ProfileScreen(),
-  ];
-
-  void navigateToTab(int index) {
-    setState(() {
-      _currentIndex = index;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
     return Scaffold(
-      body: _pages[_currentIndex],
+      body: pages[currentIndex],
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: Colors.white.withOpacity(0.9),
@@ -65,10 +56,10 @@ class _MainShellState extends State<MainShell> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _buildNavItem(Icons.grid_view, 'Home', 0),
-                _buildNavItem(Icons.insights, 'Insights', 1),
-                _buildNavItem(Icons.savings, 'Financial', 2),
-                _buildNavItem(Icons.person, 'Profile', 3),
+                _buildNavItem(context, ref, Icons.grid_view, 'Home', 0),
+                _buildNavItem(context, ref, Icons.insights, 'Insights', 1),
+                _buildNavItem(context, ref, Icons.savings, 'Financial', 2),
+                _buildNavItem(context, ref, Icons.person, 'Profile', 3),
               ],
             ),
           ),
@@ -77,10 +68,10 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  Widget _buildNavItem(IconData icon, String label, int index) {
-    final isSelected = _currentIndex == index;
+  Widget _buildNavItem(BuildContext context, WidgetRef ref, IconData icon, String label, int index) {
+    final isSelected = ref.watch(bottomNavIndexProvider) == index;
     return GestureDetector(
-      onTap: () => setState(() => _currentIndex = index),
+      onTap: () => ref.read(bottomNavIndexProvider.notifier).state = index,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

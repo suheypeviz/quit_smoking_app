@@ -1,9 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import '../../data/local/asset_loader.dart';
-import '../../data/local/local_store.dart';
-import '../../data/repositories/quotes_repository.dart';
-import '../../data/repositories/user_repository.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../providers/user_profile_provider.dart';
+import '../../providers/quotes_provider.dart';
 import '../../core/utils/money_utils.dart';
 import '../../core/recovery/recovery_engine.dart';
 import '../../core/recovery/recovery_metric.dart';
@@ -13,42 +12,35 @@ import '../../domain/models/milestone_view.dart';
 import '../../domain/models/milestone_status.dart';
 import '../../app/theme.dart';
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profileAsync = ref.watch(userProfileProvider);
+    final quoteAsync = ref.watch(quoteOfTheDayProvider(DateTime.now()));
 
-class _HomeScreenState extends State<HomeScreen> {
-  late final QuotesRepository quotesRepo;
-  late final UserRepository userRepo;
-
-  Quote? quote;
-  UserProfile? profile;
-
-  @override
-  void initState() {
-    super.initState();
-    quotesRepo = QuotesRepository(AssetLoader());
-    userRepo = UserRepository(LocalStore());
-    _load();
+    return SafeArea(
+      child: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(userProfileProvider);
+          ref.invalidate(quoteOfTheDayProvider(DateTime.now()));
+        },
+        child: profileAsync.when(
+          data: (profile) => quoteAsync.when(
+            data: (quote) => _buildContent(context, ref, profile, quote),
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (err, stack) => Center(child: Text('Error loading quote: $err')),
+          ),
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (err, stack) => Center(child: Text('Error loading profile: $err')),
+        ),
+      ),
+    );
   }
 
-  Future<void> _load() async {
-    final p = await userRepo.loadProfile();
-    final q = await quotesRepo.getQuoteOfTheDay(DateTime.now());
-    if (!mounted) return;
-    setState(() {
-      profile = p;
-      quote = q;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = profile;
-    final quit = p?.quitDateTime;
+  Widget _buildContent(BuildContext context, WidgetRef ref, UserProfile profile, Quote? quote) {
+    final quit = profile.quitDateTime;
     final now = DateTime.now();
     final smokeFree = (quit == null) ? Duration.zero : now.difference(quit);
     final days = smokeFree.inDays.clamp(0, 99999);
@@ -56,8 +48,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final minutes = smokeFree.inMinutes % 60;
     final seconds = smokeFree.inSeconds % 60;
 
-    final fin = p?.financialTracking;
-    final cigs = p?.cigarettesPerDay ?? 0;
+    final fin = profile.financialTracking;
+    final cigs = profile.cigarettesPerDay;
     final spendPerDay = (quit == null || fin == null)
         ? 0.0
         : MoneyUtils.spendPerDay(fin: fin, cigarettesPerDay: cigs);
@@ -116,203 +108,198 @@ class _HomeScreenState extends State<HomeScreen> {
     final daysProgress = _clamp01(days / 30.0); // 30 days = full circle
     final moneyProgress = _clamp01(totalSaved / 1000.0); // $1000 = full circle
 
-    return SafeArea(
-      child: RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            // Header
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+    return ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        // Header
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Good Morning,',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: Colors.grey.shade600,
+                            fontSize: 14,
+                          ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
                       children: [
                         Text(
-                          'Good Morning,',
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: Colors.grey.shade600,
-                                fontSize: 14,
+                          profile.name,
+                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 20,
                               ),
                         ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Text(
-                              p?.name ?? 'Alex',
-                              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 20,
-                                  ),
-                            ),
-                            const SizedBox(width: 8),
-                            IconButton(
-                              icon: const Icon(Icons.edit, size: 18),
-                              color: Colors.grey.shade600,
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(),
-                              onPressed: () => _showEditNameDialog(context, p?.name ?? 'Alex'),
-                            ),
-                          ],
+                        const SizedBox(width: 8),
+                        IconButton(
+                          icon: const Icon(Icons.edit, size: 18),
+                          color: Colors.grey.shade600,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          onPressed: () => _showEditNameDialog(context, ref, profile.name),
                         ),
                       ],
                     ),
-                  ),
-                  _iconButton(Icons.bedtime),
-                ],
+                  ],
+                ),
               ),
-            ),
+              _iconButton(context),
+            ],
+          ),
+        ),
 
-            // Stats Cards with Circular Progress
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _circularStatCard(
-                      context,
-                      title: 'Smoke-free',
-                      value: days.toString(),
-                      sub: 'Days',
-                      progress: daysProgress,
-                      color: AppTheme.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: _circularStatCard(
-                      context,
-                      title: 'Money Saved',
-                      value: '\$${totalSaved.toStringAsFixed(0)}',
-                      sub: fin == null ? 'Set in Financial' : '+ \$${spendPerDay.toStringAsFixed(0)}/day',
-                      progress: moneyProgress,
-                      color: const Color(0xFF10B981),
-                      showTrend: fin != null,
-                      trendValue: spendPerDay,
-                    ),
-                  ),
-                ],
+        // Stats Cards with Circular Progress
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: _circularStatCard(
+                  context,
+                  title: 'Smoke-free',
+                  value: days.toString(),
+                  sub: 'Days',
+                  progress: daysProgress,
+                  color: AppTheme.primary,
+                ),
               ),
-            ),
-
-            // Time Breakdown
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-              child: Row(
-                children: [
-                  Expanded(child: _timeCard(context, hours.toString().padLeft(2, '0'), 'Hours')),
-                  const SizedBox(width: 12),
-                  Expanded(child: _timeCard(context, minutes.toString().padLeft(2, '0'), 'Mins')),
-                  const SizedBox(width: 12),
-                  Expanded(child: _timeCard(context, seconds.toString().padLeft(2, '0'), 'Secs')),
-                ],
+              const SizedBox(width: 16),
+              Expanded(
+                child: _circularStatCard(
+                  context,
+                  title: 'Money Saved',
+                  value: '\$${totalSaved.toStringAsFixed(0)}',
+                  sub: fin == null ? 'Set in Financial' : '+ \$${spendPerDay.toStringAsFixed(0)}/day',
+                  progress: moneyProgress,
+                  color: const Color(0xFF10B981),
+                  showTrend: fin != null,
+                  trendValue: spendPerDay,
+                ),
               ),
-            ),
+            ],
+          ),
+        ),
 
-            // Daily Motivation Quote
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-              child: _quoteCard(context, quote),
-            ),
+        // Time Breakdown
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+          child: Row(
+            children: [
+              Expanded(child: _timeCard(context, hours.toString().padLeft(2, '0'), 'Hours')),
+              const SizedBox(width: 12),
+              Expanded(child: _timeCard(context, minutes.toString().padLeft(2, '0'), 'Mins')),
+              const SizedBox(width: 12),
+              Expanded(child: _timeCard(context, seconds.toString().padLeft(2, '0'), 'Secs')),
+            ],
+          ),
+        ),
 
-            // Recovery Trend Chart
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-              child: _recoveryTrendCard(context, smokeFree),
-            ),
+        // Daily Motivation Quote
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+          child: _quoteCard(context, quote),
+        ),
 
-            // Health Recovery Section
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Health Recovery',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                      TextButton(
-                        onPressed: () {},
-                        child: Text(
-                          'See All',
-                          style: TextStyle(
-                            color: AppTheme.primaryDark,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  _healthRecoveryItem(
-                    context,
-                    icon: Icons.air,
-                    iconColor: Colors.blue,
-                    title: 'Oxygen Levels',
-                    value: '${(oxygenProgress * 100).round()}%',
-                    progress: oxygenProgress,
-                    nextMilestone: nextOxygen,
-                  ),
-                  const SizedBox(height: 12),
-                  _healthRecoveryItem(
-                    context,
-                    icon: Icons.healing,
-                    iconColor: Colors.red,
-                    title: 'Nicotine Expelled',
-                    value: '${(nicotineProgress * 100).round()}%',
-                    progress: nicotineProgress,
-                    nextMilestone: nextNicotine,
-                  ),
-                  const SizedBox(height: 12),
-                  _healthRecoveryItem(
-                    context,
-                    icon: Icons.restaurant,
-                    iconColor: Colors.orange,
-                    title: 'Taste & Smell',
-                    value: '${(tasteSmellProgress * 100).round()}%',
-                    progress: tasteSmellProgress,
-                    accentColor: Colors.orange,
-                    nextMilestone: nextTasteSmell,
-                  ),
-                ],
-              ),
-            ),
+        // Recovery Trend Chart
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+          child: _recoveryTrendCard(context, smokeFree),
+        ),
 
-            // Sleep Insights
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        // Health Recovery Section
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Sleep Insights',
+                    'Health Recovery',
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
                   ),
-                  const SizedBox(height: 12),
-                  _sleepInsightCard(context),
+                  TextButton(
+                    onPressed: () {},
+                    child: Text(
+                      'See All',
+                      style: TextStyle(
+                        color: AppTheme.primaryDark,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
                 ],
               ),
-            ),
-
-            const SizedBox(height: 100), // Space for bottom nav
-          ],
+              const SizedBox(height: 16),
+              _healthRecoveryItem(
+                context,
+                icon: Icons.air,
+                iconColor: Colors.blue,
+                title: 'Oxygen Levels',
+                value: '${(oxygenProgress * 100).round()}%',
+                progress: oxygenProgress,
+                nextMilestone: nextOxygen,
+              ),
+              const SizedBox(height: 12),
+              _healthRecoveryItem(
+                context,
+                icon: Icons.healing,
+                iconColor: Colors.red,
+                title: 'Nicotine Expelled',
+                value: '${(nicotineProgress * 100).round()}%',
+                progress: nicotineProgress,
+                nextMilestone: nextNicotine,
+              ),
+              const SizedBox(height: 12),
+              _healthRecoveryItem(
+                context,
+                icon: Icons.restaurant,
+                iconColor: Colors.orange,
+                title: 'Taste & Smell',
+                value: '${(tasteSmellProgress * 100).round()}%',
+                progress: tasteSmellProgress,
+                accentColor: Colors.orange,
+                nextMilestone: nextTasteSmell,
+              ),
+            ],
+          ),
         ),
-      ),
+
+        // Sleep Insights
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Sleep Insights',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
+              const SizedBox(height: 12),
+              _sleepInsightCard(context),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 100), // Space for bottom nav
+      ],
     );
   }
 
-  Widget _iconButton(IconData icon) {
+  Widget _iconButton(BuildContext context) {
     return Container(
       width: 40,
       height: 40,
@@ -329,7 +316,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       child: IconButton(
-        icon: Icon(icon, size: 20, color: Colors.grey.shade600),
+        icon: Icon(Icons.bedtime, size: 20, color: Colors.grey.shade600),
         onPressed: () {},
         padding: EdgeInsets.zero,
       ),
@@ -346,8 +333,6 @@ class _HomeScreenState extends State<HomeScreen> {
     bool showTrend = false,
     double trendValue = 0.0,
   }) {
-    // Circular progress is drawn by CustomPainter
-
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -858,7 +843,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   static double _clamp01(double v) => v.clamp(0.0, 1.0);
 
-  Future<void> _showEditNameDialog(BuildContext context, String currentName) async {
+  Future<void> _showEditNameDialog(BuildContext context, WidgetRef ref, String currentName) async {
     final nameController = TextEditingController(text: currentName);
     
     final result = await showDialog<String>(
@@ -898,8 +883,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
 
     if (result != null && result.isNotEmpty) {
-      await userRepo.saveUserName(result);
-      await _load(); // Reload to update the UI
+      await ref.read(userProfileProvider.notifier).updateName(result);
     }
   }
 }

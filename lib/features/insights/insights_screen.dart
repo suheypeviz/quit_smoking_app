@@ -1,34 +1,21 @@
 import 'package:flutter/material.dart';
-import '../../data/local/asset_loader.dart';
-import '../../data/repositories/insights_repository.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../providers/insights_provider.dart';
+import '../../providers/navigation_provider.dart';
 import '../../domain/models/health_insight.dart';
 import '../../domain/models/insight_category.dart';
 import '../../core/utils/icon_mapper.dart';
-import '../../app/app.dart';
 import '../../app/theme.dart';
 import 'insight_detail_screen.dart';
 
-class InsightsScreen extends StatefulWidget {
+class InsightsScreen extends ConsumerWidget {
   const InsightsScreen({super.key});
-  @override
-  State<InsightsScreen> createState() => _InsightsScreenState();
-}
-
-class _InsightsScreenState extends State<InsightsScreen> {
-  final repo = InsightsRepository(AssetLoader());
-  String selectedCategory = "all";
-  late Future<List<HealthInsight>> future;
-  late Future<List<InsightCategory>> categoriesFuture;
 
   @override
-  void initState() {
-    super.initState();
-    future = repo.getInsights();
-    categoriesFuture = repo.getCategories();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final insightsAsync = ref.watch(insightsProvider);
+    final categoriesAsync = ref.watch(categoriesProvider);
+    final selectedCategory = ref.watch(selectedCategoryProvider);
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundLight,
@@ -47,7 +34,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                         Navigator.of(context).pop();
                       } else {
                         // Navigate to home screen via bottom navigation
-                        MainShell.of(context)?.navigateToTab(0);
+                        ref.read(bottomNavIndexProvider.notifier).state = 0;
                       }
                     },
                   ),
@@ -67,86 +54,70 @@ class _InsightsScreenState extends State<InsightsScreen> {
             ),
 
             Expanded(
-              child: FutureBuilder<List<HealthInsight>>(
-                future: future,
-                builder: (context, snap) {
-                  if (!snap.hasData) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  final all = snap.data!;
-                  final filtered = selectedCategory == "all"
-                      ? all
-                      : all.where((i) => i.categoryIds.contains(selectedCategory)).toList();
+              child: insightsAsync.when(
+                data: (all) => categoriesAsync.when(
+                  data: (categories) {
+                    final filtered = selectedCategory == "all"
+                        ? all
+                        : all.where((i) => i.categoryIds.contains(selectedCategory)).toList();
 
-                  return ListView(
-                    padding: EdgeInsets.zero,
-                    children: [
-                      // Hero Card (Daily Highlight)
-                      if (all.isNotEmpty) _buildHeroCard(context, all.first),
+                    // Filter out "all" if it exists, then add it at the beginning
+                    final filteredCategories = categories.where((c) => c.id != "all").toList();
+                    final allCategories = [
+                      InsightCategory(id: "all", label: "All", iconKey: "grid_view"),
+                      ...filteredCategories,
+                    ];
 
-                      // Category Filter Chips
-                      FutureBuilder<List<InsightCategory>>(
-                        future: categoriesFuture,
-                        builder: (context, categoriesSnap) {
-                          if (!categoriesSnap.hasData) {
-                            return const SizedBox.shrink();
-                          }
-                          final categories = categoriesSnap.data!;
-                          // Filter out "all" if it exists, then add it at the beginning
-                          final filteredCategories = categories.where((c) => c.id != "all").toList();
-                          final allCategories = [
-                            InsightCategory(id: "all", label: "All", iconKey: "grid_view"),
-                            ...filteredCategories,
-                          ];
+                    return ListView(
+                      padding: EdgeInsets.zero,
+                      children: [
+                        // Hero Card (Daily Highlight)
+                        if (all.isNotEmpty) _buildHeroCard(context, all.first),
 
-                          return Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                            child: SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: allCategories.map((category) {
-                                  final active = selectedCategory == category.id;
-                                  final icon = IconMapper.fromKey(category.iconKey);
-                                  return Padding(
-                                    padding: const EdgeInsets.only(right: 12),
-                                    child: _buildCategoryChip(
-                                      context,
-                                      label: category.label,
-                                      icon: icon,
-                                      isActive: active,
-                                      onTap: () => setState(() => selectedCategory = category.id),
-                                    ),
-                                  );
-                                }).toList(),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-
-                      // Insights List
-                      FutureBuilder<List<InsightCategory>>(
-                        future: categoriesFuture,
-                        builder: (context, categoriesSnap) {
-                          if (!categoriesSnap.hasData) {
-                            return const SizedBox.shrink();
-                          }
-                          final categories = categoriesSnap.data!;
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Column(
-                              children: filtered.map((insight) {
-                                return _buildInsightItem(context, insight, categories);
+                        // Category Filter Chips
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: allCategories.map((category) {
+                                final active = selectedCategory == category.id;
+                                final icon = IconMapper.fromKey(category.iconKey);
+                                return Padding(
+                                  padding: const EdgeInsets.only(right: 12),
+                                  child: _buildCategoryChip(
+                                    context,
+                                    ref,
+                                    label: category.label,
+                                    icon: icon,
+                                    isActive: active,
+                                    categoryId: category.id,
+                                  ),
+                                );
                               }).toList(),
                             ),
-                          );
-                        },
-                      ),
+                          ),
+                        ),
 
-                      const SizedBox(height: 100), // Space for bottom nav
-                    ],
-                  );
-                },
+                        // Insights List
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Column(
+                            children: filtered.map((insight) {
+                              return _buildInsightItem(context, insight, categories);
+                            }).toList(),
+                          ),
+                        ),
+
+                        const SizedBox(height: 100), // Space for bottom nav
+                      ],
+                    );
+                  },
+                  loading: () => const Center(child: CircularProgressIndicator()),
+                  error: (err, stack) => Center(child: Text('Error: $err')),
+                ),
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (err, stack) => Center(child: Text('Error: $err')),
               ),
             ),
           ],
@@ -335,14 +306,15 @@ class _InsightsScreenState extends State<InsightsScreen> {
   }
 
   Widget _buildCategoryChip(
-    BuildContext context, {
+    BuildContext context,
+    WidgetRef ref, {
     required String label,
     required IconData icon,
     required bool isActive,
-    required VoidCallback onTap,
+    required String categoryId,
   }) {
     return GestureDetector(
-      onTap: onTap,
+      onTap: () => ref.read(selectedCategoryProvider.notifier).state = categoryId,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
