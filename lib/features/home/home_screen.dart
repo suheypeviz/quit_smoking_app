@@ -150,8 +150,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   _iconButton(Icons.bedtime),
-                  const SizedBox(width: 12),
-                  _iconButton(Icons.settings),
                 ],
               ),
             ),

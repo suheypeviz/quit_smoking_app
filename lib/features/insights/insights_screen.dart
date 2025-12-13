@@ -53,16 +53,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
                           ),
                     ),
                   ),
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppTheme.primary, width: 2),
-                    ),
-                    child: Icon(Icons.person, color: Colors.grey.shade600, size: 20),
-                  ),
+                  const SizedBox(width: 48), // Balance for back button
                 ],
               ),
             ),
@@ -93,10 +84,11 @@ class _InsightsScreenState extends State<InsightsScreen> {
                             return const SizedBox.shrink();
                           }
                           final categories = categoriesSnap.data!;
-                          // Add "All" category at the beginning
+                          // Filter out "all" if it exists, then add it at the beginning
+                          final filteredCategories = categories.where((c) => c.id != "all").toList();
                           final allCategories = [
                             InsightCategory(id: "all", label: "All", iconKey: "grid_view"),
-                            ...categories,
+                            ...filteredCategories,
                           ];
 
                           return Padding(
