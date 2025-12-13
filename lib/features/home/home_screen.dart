@@ -29,11 +29,31 @@ class HomeScreen extends ConsumerWidget {
         child: profileAsync.when(
           data: (profile) => quoteAsync.when(
             data: (quote) => _buildContent(context, ref, profile, quote),
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (err, stack) => Center(child: Text('Error loading quote: $err')),
+            loading: () => _buildContent(context, ref, profile, null),
+            error: (err, stack) {
+              // Show content even if quote fails to load
+              return _buildContent(context, ref, profile, null);
+            },
           ),
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, stack) => Center(child: Text('Error loading profile: $err')),
+          error: (err, stack) {
+            // Show error with retry button
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text('Error loading profile: $err'),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () {
+                      ref.invalidate(userProfileProvider);
+                    },
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
