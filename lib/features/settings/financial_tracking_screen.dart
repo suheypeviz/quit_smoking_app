@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../data/local/local_store.dart';
 import '../../data/repositories/user_repository.dart';
 import '../../domain/models/financial_tracking.dart';
+import '../../app/theme.dart';
 
 class FinancialTrackingScreen extends StatefulWidget {
   const FinancialTrackingScreen({super.key});
@@ -15,7 +16,7 @@ class _FinancialTrackingScreenState extends State<FinancialTrackingScreen> {
 
   SpendFrequency frequency = SpendFrequency.daily;
   String currency = "USD";
-  final amountCtrl = TextEditingController(text: "0");
+  final amountCtrl = TextEditingController(text: "0.00");
 
   bool saving = false;
 
@@ -54,50 +55,328 @@ class _FinancialTrackingScreenState extends State<FinancialTrackingScreen> {
 
     if (!mounted) return;
     setState(() => saving = false);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Saved")));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text("Saved"),
+        backgroundColor: AppTheme.primary,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text("Financial Tracking", style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: 8),
-          Text(
-            "Track your savings by entering what you typically spent on smoking.",
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 16),
-
-          Text("Spending Frequency", style: Theme.of(context).textTheme.labelLarge),
-          const SizedBox(height: 10),
-          SegmentedButton<SpendFrequency>(
-            segments: const [
-              ButtonSegment(value: SpendFrequency.daily, label: Text("Daily")),
-              ButtonSegment(value: SpendFrequency.weekly, label: Text("Weekly")),
-              ButtonSegment(value: SpendFrequency.perPack, label: Text("Per Pack")),
-            ],
-            selected: {frequency},
-            onSelectionChanged: (s) => setState(() => frequency = s.first),
-          ),
-
-          const SizedBox(height: 16),
-          Text("Amount", style: Theme.of(context).textTheme.labelLarge),
-          const SizedBox(height: 10),
-
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: amountCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
-                    prefixText: "\$ ",
-                    border: OutlineInputBorder(),
-                    hintText: "0.00",
+    return Scaffold(
+      backgroundColor: AppTheme.backgroundLight,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Header
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF111814)),
+                    onPressed: () => Navigator.of(context).pop(),
                   ),
-                ),
+                  Expanded(
+                    child: Text(
+                      'Settings',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 18,
+                          ),
+                    ),
+                  ),
+                  const SizedBox(width: 48), // Balance for back button
+                ],
               ),
-              const SizedBox(width: 12),
+            ),
+
+            // Content
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  // Header Section
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: AppTheme.primary.withOpacity(0.2),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.savings,
+                          color: AppTheme.primary,
+                          size: 24,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Financial Tracking',
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 20,
+                              ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Track your savings by entering how much you typically spent on smoking. This helps calculate your progress.',
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: Colors.grey.shade600,
+                          fontSize: 16,
+                          height: 1.5,
+                        ),
+                  ),
+
+                  const SizedBox(height: 32),
+
+                  // Frequency Selector
+                  Text(
+                    'Spending Frequency',
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _buildFrequencyOption('Daily', SpendFrequency.daily),
+                        ),
+                        Expanded(
+                          child: _buildFrequencyOption('Weekly', SpendFrequency.weekly),
+                        ),
+                        Expanded(
+                          child: _buildFrequencyOption('Per Pack', SpendFrequency.perPack),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 32),
+
+                  // Amount Input
+                  Text(
+                    'Amount',
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade50,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: Colors.transparent,
+                        width: 2,
+                      ),
+                    ),
+                    child: Focus(
+                      onFocusChange: (hasFocus) {
+                        setState(() {
+                          // Update border color on focus
+                        });
+                      },
+                      child: Row(
+                        children: [
+                          const SizedBox(width: 16),
+                          Icon(
+                            Icons.attach_money,
+                            color: Colors.grey.shade400,
+                            size: 32,
+                          ),
+                          Expanded(
+                            child: TextField(
+                              controller: amountCtrl,
+                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -1,
+                                  ),
+                              decoration: InputDecoration(
+                                border: InputBorder.none,
+                                hintText: '0.00',
+                                hintStyle: TextStyle(
+                                  color: Colors.grey.shade300,
+                                  fontSize: 32,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                              ),
+                            ),
+                          ),
+                          Container(
+                            margin: const EdgeInsets.only(right: 16),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade200,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  currency,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.grey.shade600,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Icon(
+                                  Icons.expand_more,
+                                  size: 16,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4),
+                    child: Text(
+                      'Based on average prices in your region.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade400,
+                      ),
+                    ),
+                  ),
+
+                  const Spacer(),
+
+                  // Save Button
+                  Padding(
+                    padding: const EdgeInsets.only(top: 24, bottom: 16),
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: 56,
+                      child: ElevatedButton(
+                        onPressed: saving ? null : _save,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.primary,
+                          foregroundColor: AppTheme.backgroundDark,
+                          elevation: 0,
+                          shadowColor: AppTheme.primary.withOpacity(0.2),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ).copyWith(
+                          elevation: WidgetStateProperty.all(4),
+                          shadowColor: WidgetStateProperty.all(
+                            AppTheme.primary.withOpacity(0.2),
+                          ),
+                        ),
+                        child: saving
+                            ? const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(AppTheme.backgroundDark),
+                                ),
+                              )
+                            : Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'Save Changes',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppTheme.backgroundDark,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Icon(
+                                    Icons.check,
+                                    color: AppTheme.backgroundDark,
+                                    size: 20,
+                                  ),
+                                ],
+                              ),
+                      ),
+                    ),
+                  ),
+
+                  // Privacy Note
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                    child: Text(
+                      'We use this data to calculate how much money you save every hour you stay smoke-free. Your data stays on your device.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade400,
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 100), // Space for bottom nav
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFrequencyOption(String label, SpendFrequency value) {
+    final isSelected = frequency == value;
+    return GestureDetector(
+      onTap: () => setState(() => frequency = value),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: Center(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+              color: isSelected ? const Color(0xFF111814) : Colors.grey.shade500,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

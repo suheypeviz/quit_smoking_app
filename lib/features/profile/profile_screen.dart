@@ -81,3 +81,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: ListTile(
               title: Text(quitDate == null
                   ? "Not set"
+                  : "${quitDate!.day}/${quitDate!.month}/${quitDate!.year}"),
+              trailing: const Icon(Icons.calendar_today),
+              onTap: _pickQuitDate,
+            ),
+          ),
+
+          const SizedBox(height: 16),
+          Text("Cigarettes per Day", style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(height: 10),
+          TextField(
+            controller: cigsCtrl,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              border: OutlineInputBorder(),
+              hintText: "0",
+            ),
+          ),
+
+          const SizedBox(height: 24),
+          ElevatedButton(
+            onPressed: saving ? null : _save,
+            child: saving
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text("Save"),
+          ),
+        ],
+      ),
+    );
+  }
+}

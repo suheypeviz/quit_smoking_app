@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../data/local/asset_loader.dart';
 import '../../data/local/local_store.dart';
@@ -6,6 +7,7 @@ import '../../data/repositories/user_repository.dart';
 import '../../core/utils/money_utils.dart';
 import '../../domain/models/quote.dart';
 import '../../domain/models/user_profile.dart';
+import '../../app/theme.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -42,191 +44,806 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final p = profile;
-
     final quit = p?.quitDateTime;
     final now = DateTime.now();
     final smokeFree = (quit == null) ? Duration.zero : now.difference(quit);
     final days = smokeFree.inDays.clamp(0, 99999);
+    final hours = smokeFree.inHours % 24;
+    final minutes = smokeFree.inMinutes % 60;
+    final seconds = smokeFree.inSeconds % 60;
 
     final fin = p?.financialTracking;
     final cigs = p?.cigarettesPerDay ?? 0;
-
     final spendPerDay = (quit == null || fin == null)
         ? 0.0
         : MoneyUtils.spendPerDay(fin: fin, cigarettesPerDay: cigs);
-
     final totalSaved = (quit == null)
         ? 0.0
         : MoneyUtils.totalSaved(quitDateTime: quit, now: now, spendPerDay: spendPerDay);
 
-    // “Recovery” progress examples (simple time-based heuristics for MVP)
-    final oxygenProgress = _clamp01(smokeFree.inHours / 12.0); // ~12h milestone
-    final nicotineProgress = _clamp01(smokeFree.inDays / 3.0); // e.g. 72h
-    final tasteSmellProgress = _clamp01(smokeFree.inDays / 14.0); // ~2 weeks
+    // Recovery progress
+    final oxygenProgress = _clamp01(smokeFree.inHours / 12.0);
+    final nicotineProgress = _clamp01(smokeFree.inDays / 3.0);
+    final tasteSmellProgress = _clamp01(smokeFree.inDays / 14.0);
+
+    // Calculate progress for circular indicators
+    final daysProgress = _clamp01(days / 30.0); // 30 days = full circle
+    final moneyProgress = _clamp01(totalSaved / 1000.0); // $1000 = full circle
 
     return SafeArea(
       child: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.zero,
           children: [
-            Row(
-              children: [
-                Text("Home", style: Theme.of(context).textTheme.headlineSmall),
-                const Spacer(),
-                IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
-              ],
+            // Header
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Good Morning,',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: Colors.grey.shade600,
+                                fontSize: 14,
+                              ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Alex',
+                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 20,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  _iconButton(Icons.bedtime),
+                  const SizedBox(width: 12),
+                  _iconButton(Icons.settings),
+                ],
+              ),
             ),
-            const SizedBox(height: 12),
 
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                _statCard(
-                  context,
-                  title: "Smoke-free",
-                  value: "$days",
-                  sub: "days",
-                  icon: Icons.timelapse,
-                ),
-                _statCard(
-                  context,
-                  title: "Money saved",
-                  value: "${fin?.currencyCode ?? "USD"} ${totalSaved.toStringAsFixed(0)}",
-                  sub: fin == null ? "set in Financial" : "+ ${_perDayLabel(spendPerDay)} / day",
-                  icon: Icons.savings_outlined,
-                ),
-              ],
+            // Stats Cards with Circular Progress
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _circularStatCard(
+                      context,
+                      title: 'Smoke-free',
+                      value: days.toString(),
+                      sub: 'Days',
+                      progress: daysProgress,
+                      color: AppTheme.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: _circularStatCard(
+                      context,
+                      title: 'Money Saved',
+                      value: '\$${totalSaved.toStringAsFixed(0)}',
+                      sub: fin == null ? 'Set in Financial' : '+ \$${spendPerDay.toStringAsFixed(0)}/day',
+                      progress: moneyProgress,
+                      color: const Color(0xFF10B981),
+                      showTrend: fin != null,
+                      trendValue: spendPerDay,
+                    ),
+                  ),
+                ],
+              ),
             ),
 
-            const SizedBox(height: 16),
-            _quoteCard(context, quote),
+            // Time Breakdown
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+              child: Row(
+                children: [
+                  Expanded(child: _timeCard(context, hours.toString().padLeft(2, '0'), 'Hours')),
+                  const SizedBox(width: 12),
+                  Expanded(child: _timeCard(context, minutes.toString().padLeft(2, '0'), 'Mins')),
+                  const SizedBox(width: 12),
+                  Expanded(child: _timeCard(context, seconds.toString().padLeft(2, '0'), 'Secs')),
+                ],
+              ),
+            ),
 
-            const SizedBox(height: 16),
-            Text("Health Recovery", style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 10),
+            // Daily Motivation Quote
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+              child: _quoteCard(context, quote),
+            ),
 
-            _progressRow(context, "Oxygen Levels", oxygenProgress),
-            const SizedBox(height: 8),
-            _progressRow(context, "Nicotine Expelled", nicotineProgress),
-            const SizedBox(height: 8),
-            _progressRow(context, "Taste & Smell", tasteSmellProgress, accent: true),
+            // Recovery Trend Chart
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+              child: _recoveryTrendCard(context),
+            ),
 
-            const SizedBox(height: 20),
-            _hintCard(context),
+            // Health Recovery Section
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Health Recovery',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                      ),
+                      TextButton(
+                        onPressed: () {},
+                        child: Text(
+                          'See All',
+                          style: TextStyle(
+                            color: AppTheme.primaryDark,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  _healthRecoveryItem(
+                    context,
+                    icon: Icons.air,
+                    iconColor: Colors.blue,
+                    title: 'Oxygen Levels',
+                    value: '98%',
+                    progress: oxygenProgress,
+                  ),
+                  const SizedBox(height: 12),
+                  _healthRecoveryItem(
+                    context,
+                    icon: Icons.healing,
+                    iconColor: Colors.red,
+                    title: 'Nicotine Expelled',
+                    value: '100%',
+                    progress: nicotineProgress,
+                  ),
+                  const SizedBox(height: 12),
+                  _healthRecoveryItem(
+                    context,
+                    icon: Icons.restaurant,
+                    iconColor: Colors.orange,
+                    title: 'Taste & Smell',
+                    value: '45%',
+                    progress: tasteSmellProgress,
+                    accentColor: Colors.orange,
+                  ),
+                ],
+              ),
+            ),
+
+            // Sleep Insights
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Sleep Insights',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                  ),
+                  const SizedBox(height: 12),
+                  _sleepInsightCard(context),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 100), // Space for bottom nav
           ],
         ),
       ),
     );
   }
 
-  static double _clamp01(double v) => v.clamp(0.0, 1.0);
+  Widget _iconButton(IconData icon) {
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.grey.shade200),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: IconButton(
+        icon: Icon(icon, size: 20, color: Colors.grey.shade600),
+        onPressed: () {},
+        padding: EdgeInsets.zero,
+      ),
+    );
+  }
 
-  String _perDayLabel(double spendPerDay) => spendPerDay.toStringAsFixed(2);
+  Widget _circularStatCard(
+    BuildContext context, {
+    required String title,
+    required String value,
+    required String sub,
+    required double progress,
+    required Color color,
+    bool showTrend = false,
+    double trendValue = 0.0,
+  }) {
+    // Circular progress is drawn by CustomPainter
 
-  Widget _statCard(BuildContext context,
-      {required String title, required String value, required String sub, required IconData icon}) {
-    final cs = Theme.of(context).colorScheme;
-    return SizedBox(
-      width: 360,
-      child: Card(
-        elevation: 0,
-        color: cs.surfaceContainerHighest,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade100),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Stack(
+            alignment: Alignment.center,
             children: [
-              CircleAvatar(
-                backgroundColor: cs.surface,
-                child: Icon(icon),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: Theme.of(context).textTheme.labelLarge),
-                    const SizedBox(height: 4),
-                    Text(value, style: Theme.of(context).textTheme.titleLarge),
-                    Text(sub, style: Theme.of(context).textTheme.bodySmall),
-                  ],
+              SizedBox(
+                width: 112,
+                height: 112,
+                child: CustomPaint(
+                  painter: _CircularProgressPainter(
+                    progress: progress,
+                    color: color,
+                  ),
                 ),
+              ),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    value,
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 28,
+                        ),
+                  ),
+                  if (showTrend)
+                    Container(
+                      margin: const EdgeInsets.only(top: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF10B981).withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.trending_up, size: 10, color: const Color(0xFF10B981)),
+                          const SizedBox(width: 2),
+                          Text(
+                            '+ \$${trendValue.toStringAsFixed(0)}',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFF10B981),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    Text(
+                      sub,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.primaryDark,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                ],
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 12),
+          Text(
+            title,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey.shade600,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _timeCard(BuildContext context, String value, String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade100),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 20,
+                ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey.shade500,
+              letterSpacing: 1.2,
+            ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _quoteCard(BuildContext context, Quote? q) {
-    final cs = Theme.of(context).colorScheme;
-    return Card(
-      elevation: 0,
-      color: cs.surfaceContainerHighest,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text("Daily Motivation", style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 10),
-            Text(
-              q == null ? "Add quotes.json to see your quote of the day." : "“${q.text}”",
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 6),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Text(q?.author ?? "", style: Theme.of(context).textTheme.bodySmall),
-            ),
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.green.shade50,
+            Colors.white,
           ],
         ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.green.shade100),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -20,
+            top: -20,
+            child: Icon(
+              Icons.format_quote,
+              size: 80,
+              color: Colors.green.shade100.withOpacity(0.5),
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'DAILY MOTIVATION',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.primaryDark,
+                  letterSpacing: 1.2,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                q == null ? 'Loading your daily motivation...' : '"${q.text}"',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w500,
+                      fontStyle: FontStyle.italic,
+                      height: 1.5,
+                    ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                q?.author ?? '',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey.shade400,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
-  Widget _progressRow(BuildContext context, String label, double value, {bool accent = false}) {
-    final cs = Theme.of(context).colorScheme;
-    return Card(
-      elevation: 0,
-      color: cs.surfaceContainerHighest,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+  Widget _recoveryTrendCard(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade100),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Recovery Trend',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Health score over last 7 days',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.grey.shade400,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.green.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.green.shade100),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.trending_up, size: 16, color: AppTheme.primaryDark),
+                    const SizedBox(width: 4),
+                    Text(
+                      '+12%',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.primaryDark,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            height: 128,
+            child: CustomPaint(
+              painter: _LineChartPainter(),
+              child: Container(),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+                .map((day) => Text(
+                      day,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey.shade400,
+                        letterSpacing: 1.2,
+                      ),
+                    ))
+                .toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _healthRecoveryItem(
+    BuildContext context, {
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required String value,
+    required double progress,
+    Color? accentColor,
+  }) {
+    final progressColor = accentColor ?? AppTheme.primary;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade100),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: iconColor.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: iconColor, size: 24),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: Theme.of(context).textTheme.labelLarge),
-                const Spacer(),
-                Text("${(value * 100).round()}%")
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      title,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                          ),
+                    ),
+                    Text(
+                      value,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: progress >= 1.0 ? AppTheme.primaryDark : Colors.grey.shade600,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 8,
+                    backgroundColor: Colors.grey.shade100,
+                    valueColor: AlwaysStoppedAnimation<Color>(progressColor),
+                  ),
+                ),
               ],
             ),
-            const SizedBox(height: 10),
-            LinearProgressIndicator(
-              value: value,
-              minHeight: 10,
-              borderRadius: BorderRadius.circular(999),
-              backgroundColor: cs.surface,
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _hintCard(BuildContext context) {
-    return Card(
-      elevation: 0,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Text(
-          "Tip: Set your quit date and cigarettes/day in Profile, and spending in Financial to unlock accurate money & recovery estimates.",
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
+  Widget _sleepInsightCard(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.indigo.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.indigo.shade100),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.indigo.shade100,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.bedtime, color: Colors.indigo.shade600, size: 24),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Better Rest',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+                const SizedBox(height: 4),
+                RichText(
+                  text: TextSpan(
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey.shade700,
+                      height: 1.5,
+                    ),
+                    children: [
+                      const TextSpan(text: 'Your resting heart rate dropped by '),
+                      TextSpan(
+                        text: '5bpm',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.grey.shade900,
+                        ),
+                      ),
+                      const TextSpan(text: ' since quitting, improving your deep sleep phases.'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
+
+  static double _clamp01(double v) => v.clamp(0.0, 1.0);
+}
+
+class _CircularProgressPainter extends CustomPainter {
+  final double progress;
+  final Color color;
+
+  _CircularProgressPainter({required this.progress, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = 46.0;
+    final strokeWidth = 8.0;
+
+    // Background circle
+    final backgroundPaint = Paint()
+      ..color = Colors.grey.shade100
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawCircle(center, radius, backgroundPaint);
+
+    // Progress circle
+    final progressPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+
+    final sweepAngle = 2 * math.pi * progress;
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -math.pi / 2,
+      sweepAngle,
+      false,
+      progressPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
+
+class _LineChartPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppTheme.primary
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+
+    // Sample data points (mockup shows upward trend)
+    final points = [
+      Offset(size.width * 0.0, size.height * 0.9),
+      Offset(size.width * 0.17, size.height * 0.7),
+      Offset(size.width * 0.33, size.height * 0.76),
+      Offset(size.width * 0.5, size.height * 0.5),
+      Offset(size.width * 0.67, size.height * 0.4),
+      Offset(size.width * 0.83, size.height * 0.44),
+      Offset(size.width * 1.0, size.height * 0.2),
+    ];
+
+    // Draw grid lines
+    final gridPaint = Paint()
+      ..color = Colors.grey.shade50
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+
+    for (int i = 0; i < 5; i++) {
+      final y = size.height * (i / 4);
+      canvas.drawLine(
+        Offset(0, y),
+        Offset(size.width, y),
+        gridPaint,
+      );
+    }
+
+    // Draw gradient fill
+    final path = Path();
+    path.moveTo(points.first.dx, size.height);
+    for (final point in points) {
+      path.lineTo(point.dx, point.dy);
+    }
+    path.lineTo(points.last.dx, size.height);
+    path.close();
+
+    final gradientPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          AppTheme.primary.withOpacity(0.2),
+          AppTheme.primary.withOpacity(0.0),
+        ],
+      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
+
+    canvas.drawPath(path, gradientPaint);
+
+    // Draw line
+    final linePath = Path();
+    linePath.moveTo(points.first.dx, points.first.dy);
+    for (int i = 1; i < points.length; i++) {
+      linePath.lineTo(points[i].dx, points[i].dy);
+    }
+    canvas.drawPath(linePath, paint);
+
+    // Draw points
+    final pointPaint = Paint()
+      ..color = AppTheme.primaryDark
+      ..style = PaintingStyle.fill;
+    final pointBorderPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+
+    for (final point in points) {
+      canvas.drawCircle(point, 2.5, pointBorderPaint);
+      canvas.drawCircle(point, 1, pointPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

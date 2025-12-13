@@ -3,6 +3,7 @@ import '../features/home/home_screen.dart';
 import '../features/insights/insights_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/settings/financial_tracking_screen.dart';
+import 'theme.dart';
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -12,26 +13,25 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Smoke-Free Health',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorSchemeSeed: Colors.green,
-      ),
-      home: const NavRailShell(),
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: ThemeMode.light,
+      home: const MainShell(),
     );
   }
 }
 
-class NavRailShell extends StatefulWidget {
-  const NavRailShell({super.key});
+class MainShell extends StatefulWidget {
+  const MainShell({super.key});
 
   @override
-  State<NavRailShell> createState() => _NavRailShellState();
+  State<MainShell> createState() => _MainShellState();
 }
 
-class _NavRailShellState extends State<NavRailShell> {
-  int index = 0;
+class _MainShellState extends State<MainShell> {
+  int _currentIndex = 0;
 
-  final pages = const [
+  final _pages = const [
     HomeScreen(),
     InsightsScreen(),
     FinancialTrackingScreen(),
@@ -40,41 +40,54 @@ class _NavRailShellState extends State<NavRailShell> {
 
   @override
   Widget build(BuildContext context) {
-    final isWide = MediaQuery.of(context).size.width >= 900;
-
     return Scaffold(
-      body: Row(
-        children: [
-          NavigationRail(
-            selectedIndex: index,
-            onDestinationSelected: (i) => setState(() => index = i),
-            labelType: isWide ? NavigationRailLabelType.all : NavigationRailLabelType.selected,
-            extended: isWide,
-            destinations: const [
-              NavigationRailDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home),
-                label: Text('Home'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.insights_outlined),
-                selectedIcon: Icon(Icons.insights),
-                label: Text('Insights'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.payments_outlined),
-                selectedIcon: Icon(Icons.payments),
-                label: Text('Financial'),
-              ),
-              NavigationRailDestination(
-                icon: Icon(Icons.person_outline),
-                selectedIcon: Icon(Icons.person),
-                label: Text('Profile'),
-              ),
-            ],
+      body: _pages[_currentIndex],
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.9),
+          border: Border(
+            top: BorderSide(color: Colors.grey.shade200, width: 1),
           ),
-          const VerticalDivider(width: 1),
-          Expanded(child: pages[index]),
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _buildNavItem(Icons.grid_view, 'Home', 0),
+                _buildNavItem(Icons.insights, 'Insights', 1),
+                _buildNavItem(Icons.savings, 'Financial', 2),
+                _buildNavItem(Icons.person, 'Profile', 3),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNavItem(IconData icon, String label, int index) {
+    final isSelected = _currentIndex == index;
+    return GestureDetector(
+      onTap: () => setState(() => _currentIndex = index),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            color: isSelected ? AppTheme.primaryDark : Colors.grey.shade400,
+            size: 24,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+              color: isSelected ? AppTheme.primaryDark : Colors.grey.shade400,
+            ),
+          ),
         ],
       ),
     );
