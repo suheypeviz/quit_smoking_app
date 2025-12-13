@@ -1,11 +1,126 @@
 {
-    "version": 1,
-    "language": "en",
-    "quotes": [
-      { "id": "q_0001", "text": "The secret of getting ahead is getting started.", "author": "Mark Twain", "tags": ["start","momentum"] },
-      { "id": "q_0002", "text": "It does not matter how slowly you go as long as you do not stop.", "author": "Confucius", "tags": ["persistence"] },
-      { "id": "q_0003", "text": "Small disciplines repeated with consistency every day lead to great achievements.", "author": "John C. Maxwell", "tags": ["consistency"] },
-      { "id": "q_0004", "text": "You don't have to see the whole staircase, just take the first step.", "author": "Martin Luther King Jr.", "tags": ["step-by-step"] }
-    ]
-  }
-
+  "version": 2,
+  "language": "en",
+  "quotes": [
+    {
+      "id": "q_101",
+      "text": "The secret of getting ahead is getting started.",
+      "author": "Mark Twain",
+      "tags": ["start", "momentum"]
+    },
+    {
+      "id": "q_102",
+      "text": "It does not matter how slowly you go as long as you do not stop.",
+      "author": "Confucius",
+      "tags": ["persistence", "patience"]
+    },
+    {
+      "id": "q_103",
+      "text": "He who has a why to live can bear almost any how.",
+      "author": "Friedrich Nietzsche",
+      "tags": ["purpose", "strength"]
+    },
+    {
+      "id": "q_104",
+      "text": "Well begun is half done.",
+      "author": "Aristotle",
+      "tags": ["beginning", "progress"]
+    },
+    {
+      "id": "q_105",
+      "text": "The happiness of your life depends upon the quality of your thoughts.",
+      "author": "Marcus Aurelius",
+      "tags": ["mindset", "mental"]
+    },
+    {
+      "id": "q_106",
+      "text": "We suffer more often in imagination than in reality.",
+      "author": "Seneca",
+      "tags": ["anxiety", "perspective"]
+    },
+    {
+      "id": "q_107",
+      "text": "Do what you can, with what you have, where you are.",
+      "author": "Theodore Roosevelt",
+      "tags": ["action", "self-efficacy"]
+    },
+    {
+      "id": "q_108",
+      "text": "You may have to fight a battle more than once to win it.",
+      "author": "Margaret Thatcher",
+      "tags": ["resilience", "relapse-awareness"]
+    },
+    {
+      "id": "q_109",
+      "text": "The best way out is always through.",
+      "author": "Robert Frost",
+      "tags": ["endurance", "cravings"]
+    },
+    {
+      "id": "q_110",
+      "text": "What we do now echoes in eternity.",
+      "author": "Marcus Aurelius",
+      "tags": ["long-term", "future"]
+    },
+    {
+      "id": "q_111",
+      "text": "Success is the sum of small efforts repeated day in and day out.",
+      "author": "Robert Collier",
+      "tags": ["habits", "daily"]
+    },
+    {
+      "id": "q_112",
+      "text": "Knowing yourself is the beginning of all wisdom.",
+      "author": "Aristotle",
+      "tags": ["self-awareness", "growth"]
+    },
+    {
+      "id": "q_113",
+      "text": "Man conquers the world by conquering himself.",
+      "author": "Zeno of Citium",
+      "tags": ["self-control", "stoicism"]
+    },
+    {
+      "id": "q_114",
+      "text": "Freedom is the only worthy goal in life. It is won by disregarding things that lie beyond our control.",
+      "author": "Epictetus",
+      "tags": ["freedom", "control"]
+    },
+    {
+      "id": "q_115",
+      "text": "It always seems impossible until it’s done.",
+      "author": "Nelson Mandela",
+      "tags": ["hope", "achievement"]
+    },
+    {
+      "id": "q_116",
+      "text": "You become what you give your attention to.",
+      "author": "Epictetus",
+      "tags": ["focus", "mindfulness"]
+    },
+    {
+      "id": "q_117",
+      "text": "The first step toward change is awareness.",
+      "author": "Carl Jung",
+      "tags": ["change", "awareness"]
+    },
+    {
+      "id": "q_118",
+      "text": "Energy and persistence conquer all things.",
+      "author": "Benjamin Franklin",
+      "tags": ["energy", "persistence"]
+    },
+    {
+      "id": "q_119",
+      "text": "No man is free who is not master of himself.",
+      "author": "Epictetus",
+      "tags": ["freedom", "self-mastery"]
+    },
+    {
+      "id": "q_120",
+      "text": "The journey of a thousand miles begins with a single step.",
+      "author": "Lao Tzu",
+      "tags": ["journey", "beginning"]
+    }
+  ]
+}

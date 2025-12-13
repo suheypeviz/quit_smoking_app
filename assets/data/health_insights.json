@@ -1,68 +1,248 @@
 {
-    "version": 1,
-    "language": "en",
-    "categories": [
-      { "id": "all", "label": "All", "icon": "grid_view" },
-      { "id": "sleep", "label": "Sleep", "icon": "bedtime" },
-      { "id": "lungs", "label": "Lungs", "icon": "pulmonology" },
-      { "id": "mood", "label": "Mood", "icon": "mood" },
-      { "id": "heart", "label": "Heart", "icon": "ecg_heart" },
-      { "id": "physical", "label": "Physical", "icon": "fitness_center" }
-    ],
-    "insights": [
-      {
-        "id": "ins_oxygen_001",
-        "categoryIds": ["sleep", "lungs", "physical"],
-        "title": "Oxygen Levels & Deep Sleep",
-        "subtitle": "How quitting supports restorative sleep.",
-        "heroImageKey": "lungs_green",
-        "science": [
-          "Smoking increases carbon monoxide exposure, reducing oxygen delivery.",
-          "After quitting, carbon monoxide drops and oxygen-related recovery supports sleep and activity."
-        ],
-        "timeline": [
-          { "afterMinutes": 0, "afterHours": 12, "label": "Carbon monoxide level drops toward normal." },
-          { "afterWeeks": 2, "label": "Circulation improves (range begins)." },
-          { "afterWeeks": 12, "label": "Circulation improves significantly (range ends)." }
-        ],
-        "evidenceLinks": [
-          {
-            "title": "WHO: Health benefits of smoking cessation (timeline)",
-            "url": "https://www.who.int/news-room/questions-and-answers/item/tobacco-health-benefits-of-smoking-cessation",
-            "publisher": "World Health Organization"
-          },
-          {
-            "title": "CDC: Benefits of Quitting Smoking",
-            "url": "https://www.cdc.gov/tobacco/about/benefits-of-quitting.html",
-            "publisher": "CDC"
-          }
-        ]
-      },
-      {
-        "id": "ins_heart_001",
-        "categoryIds": ["heart", "physical"],
-        "title": "Heart Rate Drops",
-        "subtitle": "Early cardiovascular improvements after quitting.",
-        "heroImageKey": "heart_dark",
-        "science": [
-          "Heart rate and blood pressure can begin to drop shortly after quitting."
-        ],
-        "timeline": [
-          { "afterMinutes": 20, "label": "Heart rate and blood pressure drop." }
-        ],
-        "evidenceLinks": [
-          {
-            "title": "WHO: Health benefits of smoking cessation",
-            "url": "https://www.who.int/news-room/questions-and-answers/item/tobacco-health-benefits-of-smoking-cessation",
-            "publisher": "World Health Organization"
-          },
-          {
-            "title": "AHA: Benefits of quitting smoking",
-            "url": "https://www.heart.org/en/healthy-living/healthy-lifestyle/quit-smoking-tobacco/the-benefits-of-quitting-smoking-now",
-            "publisher": "American Heart Association"
-          }
-        ]
-      }
-    ]
-  }
-
+  "version": 2,
+  "language": "en",
+  "categories": [
+    { "id": "all", "label": "All", "icon": "grid_view" },
+    { "id": "lungs", "label": "Lungs", "icon": "pulmonology" },
+    { "id": "heart", "label": "Heart", "icon": "ecg_heart" },
+    { "id": "sleep", "label": "Sleep", "icon": "bedtime" },
+    { "id": "mood", "label": "Mood", "icon": "mood" },
+    { "id": "physical", "label": "Physical", "icon": "fitness_center" }
+  ],
+  "insights": [
+    {
+      "id": "rec_oxygen_levels",
+      "categoryIds": ["lungs", "sleep", "physical"],
+      "title": "Oxygen Levels Normalize",
+      "subtitle": "Blood oxygen levels recover as carbon monoxide clears.",
+      "heroImageKey": "lungs_green",
+      "science": [
+        "Carbon monoxide from cigarette smoke binds to hemoglobin more strongly than oxygen.",
+        "After quitting, carbon monoxide levels fall, allowing oxygen transport to return to normal."
+      ],
+      "timeline": [
+        { "afterHours": 8, "label": "Blood oxygen levels begin returning to normal." },
+        { "afterHours": 12, "label": "Carbon monoxide levels drop significantly." }
+      ],
+      "evidenceLinks": [
+        {
+          "title": "WHO – Health benefits of smoking cessation",
+          "url": "https://www.who.int/news-room/questions-and-answers/item/tobacco-health-benefits-of-smoking-cessation",
+          "publisher": "World Health Organization"
+        },
+        {
+          "title": "CDC – Benefits of Quitting Smoking",
+          "url": "https://www.cdc.gov/tobacco/about/benefits-of-quitting.html",
+          "publisher": "CDC"
+        }
+      ]
+    },
+    {
+      "id": "rec_heart_rate",
+      "categoryIds": ["heart", "physical"],
+      "title": "Heart Rate & Blood Pressure Drop",
+      "subtitle": "Immediate cardiovascular relief after quitting.",
+      "heroImageKey": "heart_dark",
+      "science": [
+        "Nicotine stimulates the cardiovascular system, increasing heart rate and blood pressure.",
+        "When nicotine intake stops, cardiovascular strain decreases rapidly."
+      ],
+      "timeline": [
+        { "afterMinutes": 20, "label": "Heart rate and blood pressure begin to drop." }
+      ],
+      "evidenceLinks": [
+        {
+          "title": "WHO – Health benefits of smoking cessation",
+          "url": "https://www.who.int/news-room/questions-and-answers/item/tobacco-health-benefits-of-smoking-cessation",
+          "publisher": "World Health Organization"
+        },
+        {
+          "title": "American Heart Association – Benefits of quitting smoking",
+          "url": "https://www.heart.org/en/healthy-living/healthy-lifestyle/quit-smoking-tobacco/the-benefits-of-quitting-smoking-now",
+          "publisher": "American Heart Association"
+        }
+      ]
+    },
+    {
+      "id": "rec_nicotine_withdrawal",
+      "categoryIds": ["mood", "physical"],
+      "title": "Nicotine Withdrawal Peaks",
+      "subtitle": "Your body adapts to life without nicotine.",
+      "heroImageKey": "brain",
+      "science": [
+        "Nicotine leaves the bloodstream within hours after quitting.",
+        "Withdrawal symptoms peak as the brain adjusts its dopamine response."
+      ],
+      "timeline": [
+        { "afterHours": 24, "label": "Nicotine levels drop sharply." },
+        { "afterHours": 72, "label": "Withdrawal symptoms often peak." }
+      ],
+      "evidenceLinks": [
+        {
+          "title": "CDC – Nicotine withdrawal",
+          "url": "https://www.cdc.gov/tobacco/campaign/tips/quit-smoking/withdrawal.html",
+          "publisher": "CDC"
+        },
+        {
+          "title": "NHS – Stop smoking withdrawal symptoms",
+          "url": "https://www.nhs.uk/live-well/quit-smoking/stop-smoking-withdrawal-symptoms/",
+          "publisher": "NHS"
+        }
+      ]
+    },
+    {
+      "id": "rec_taste_smell",
+      "categoryIds": ["physical"],
+      "title": "Taste & Smell Improve",
+      "subtitle": "Sensory nerves begin healing.",
+      "heroImageKey": "taste",
+      "science": [
+        "Smoking dulls sensory receptors in the nose and mouth.",
+        "Once smoking stops, nerve endings begin to recover sensitivity."
+      ],
+      "timeline": [
+        { "afterDays": 2, "label": "Taste and smell begin to improve." },
+        { "afterDays": 14, "label": "Noticeable sensory improvements for many people." }
+      ],
+      "evidenceLinks": [
+        {
+          "title": "NHS – What happens when you stop smoking",
+          "url": "https://www.nhs.uk/live-well/quit-smoking/what-happens-when-you-stop-smoking/",
+          "publisher": "NHS"
+        }
+      ]
+    },
+    {
+      "id": "rec_lung_function",
+      "categoryIds": ["lungs", "physical"],
+      "title": "Lung Function Improves",
+      "subtitle": "Breathing becomes easier as inflammation decreases.",
+      "heroImageKey": "lungs",
+      "science": [
+        "Smoking inflames airways and damages lung tissue.",
+        "After quitting, lung function gradually improves as inflammation subsides."
+      ],
+      "timeline": [
+        { "afterWeeks": 2, "label": "Breathing becomes easier." },
+        { "afterWeeks": 12, "label": "Lung function improves significantly." }
+      ],
+      "evidenceLinks": [
+        {
+          "title": "WHO – Health benefits of smoking cessation",
+          "url": "https://www.who.int/news-room/questions-and-answers/item/tobacco-health-benefits-of-smoking-cessation",
+          "publisher": "World Health Organization"
+        }
+      ]
+    },
+    {
+      "id": "rec_circulation",
+      "categoryIds": ["heart", "physical"],
+      "title": "Circulation Improves",
+      "subtitle": "Blood flow increases throughout the body.",
+      "heroImageKey": "circulation",
+      "science": [
+        "Smoking damages blood vessels and reduces circulation.",
+        "Quitting allows blood vessels to regain flexibility and function."
+      ],
+      "timeline": [
+        { "afterWeeks": 2, "label": "Circulation begins improving." },
+        { "afterWeeks": 12, "label": "Circulation improves significantly." }
+      ],
+      "evidenceLinks": [
+        {
+          "title": "CDC – Benefits of Quitting Smoking",
+          "url": "https://www.cdc.gov/tobacco/about/benefits-of-quitting.html",
+          "publisher": "CDC"
+        }
+      ]
+    },
+    {
+      "id": "rec_sleep_quality",
+      "categoryIds": ["sleep", "mood"],
+      "title": "Sleep Quality Improves",
+      "subtitle": "Deeper, more restorative sleep cycles return.",
+      "heroImageKey": "sleep",
+      "science": [
+        "Nicotine disrupts REM sleep and increases nighttime awakenings.",
+        "Quitting helps restore normal sleep architecture."
+      ],
+      "timeline": [
+        { "afterDays": 3, "label": "Sleep disruptions begin to lessen." },
+        { "afterWeeks": 2, "label": "REM sleep improves for many people." }
+      ],
+      "evidenceLinks": [
+        {
+          "title": "Sleep Foundation – Nicotine and sleep",
+          "url": "https://www.sleepfoundation.org/nutrition/nicotine-and-sleep",
+          "publisher": "Sleep Foundation"
+        }
+      ]
+    },
+    {
+      "id": "rec_anxiety_cravings",
+      "categoryIds": ["mood"],
+      "title": "Anxiety vs. Cravings",
+      "subtitle": "Understanding emotional recovery.",
+      "heroImageKey": "mood",
+      "science": [
+        "Nicotine withdrawal can temporarily increase anxiety.",
+        "Over time, baseline stress levels often decrease after quitting."
+      ],
+      "timeline": [
+        { "afterDays": 3, "label": "Cravings peak then begin to decline." },
+        { "afterWeeks": 4, "label": "Mood stability improves." }
+      ],
+      "evidenceLinks": [
+        {
+          "title": "CDC – Mental health and smoking cessation",
+          "url": "https://www.cdc.gov/tobacco/campaign/tips/quit-smoking/mental-health.html",
+          "publisher": "CDC"
+        }
+      ]
+    },
+    {
+      "id": "rec_energy_levels",
+      "categoryIds": ["physical"],
+      "title": "Energy Levels Increase",
+      "subtitle": "Better oxygen delivery boosts stamina.",
+      "heroImageKey": "energy",
+      "science": [
+        "Improved circulation and oxygenation increase overall energy.",
+        "Daily activities may feel less exhausting."
+      ],
+      "timeline": [
+        { "afterWeeks": 2, "label": "Energy levels begin improving." },
+        { "afterWeeks": 8, "label": "Sustained stamina increase." }
+      ],
+      "evidenceLinks": [
+        {
+          "title": "American Cancer Society – Guide to quitting smoking",
+          "url": "https://www.cancer.org/healthy/stay-away-from-tobacco/guide-quitting-smoking.html",
+          "publisher": "American Cancer Society"
+        }
+      ]
+    },
+    {
+      "id": "rec_long_term_health",
+      "categoryIds": ["heart", "lungs"],
+      "title": "Long-Term Disease Risk Drops",
+      "subtitle": "Your body continues healing for years.",
+      "heroImageKey": "shield",
+      "science": [
+        "Quitting smoking reduces long-term risk of heart disease, stroke, and cancer.",
+        "Risk continues to decrease the longer you remain smoke-free."
+      ],
+      "timeline": [
+        { "afterYears": 1, "label": "Heart disease risk drops significantly." },
+        { "afterYears": 5, "label": "Stroke risk approaches that of a non-smoker." }
+      ],
+      "evidenceLinks": [
+        {
+          "title": "CDC – Health effects of quitting smoking",
+          "url": "https://www.cdc.gov/tobacco/data_statistics/fact_sheets/cessation/quitting/",
+          "publisher": "CDC"
+        }
+      ]
+    }
+  ]
+}
