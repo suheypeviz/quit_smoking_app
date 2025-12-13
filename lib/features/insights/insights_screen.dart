@@ -41,7 +41,7 @@ class _InsightsScreenState extends State<InsightsScreen> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.arrow_back, color: Color(0xFF111814)),
+                    icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF111814)),
                     onPressed: () {
                       if (Navigator.of(context).canPop()) {
                         Navigator.of(context).pop();
