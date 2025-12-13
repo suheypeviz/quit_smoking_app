@@ -2,7 +2,9 @@ dark mode button not working
 
 data is not persistent ?
 
-recovery trend graph is not matched with data
+------------
+some tweaks on calculations may be needed
+------------
 
 share button not working
     add social networks

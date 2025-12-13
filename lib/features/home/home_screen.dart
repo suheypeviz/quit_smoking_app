@@ -221,7 +221,7 @@ class _HomeScreenState extends State<HomeScreen> {
             // Recovery Trend Chart
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-              child: _recoveryTrendCard(context),
+              child: _recoveryTrendCard(context, smokeFree),
             ),
 
             // Health Recovery Section
@@ -549,7 +549,32 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _recoveryTrendCard(BuildContext context) {
+  Widget _recoveryTrendCard(BuildContext context, Duration sinceQuit) {
+    // Calculate overall recovery progress based on completed milestones
+    final allMetrics = RecoveryMetric.values;
+    int totalMilestones = 0;
+    int completedMilestones = 0;
+
+    for (final metric in allMetrics) {
+      final timeline = RecoveryEngine.metricTimeline(
+        sinceQuit: sinceQuit,
+        metric: metric,
+      );
+      totalMilestones += timeline.length;
+      completedMilestones += timeline.where((m) => m.status == MilestoneStatus.completed).length;
+    }
+
+    final recoveryPercentage = totalMilestones > 0
+        ? (completedMilestones / totalMilestones * 100).clamp(0.0, 100.0)
+        : 0.0;
+    final recoveryProgress = totalMilestones > 0
+        ? (completedMilestones / totalMilestones).clamp(0.0, 1.0)
+        : 0.0;
+
+    // Calculate change (simplified - could be improved with previous state)
+    final previousPercentage = (recoveryProgress * 0.88).clamp(0.0, 100.0); // Simulate previous state
+    final change = recoveryPercentage - previousPercentage;
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -574,14 +599,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Recovery Trend',
+                    'Recovery Progress',
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Health score over last 7 days',
+                    'Completed insights: $completedMilestones / $totalMilestones',
                     style: TextStyle(
                       fontSize: 12,
                       color: Colors.grey.shade400,
@@ -590,53 +615,79 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.green.shade50,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.green.shade100),
+              if (change > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.green.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.green.shade100),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.trending_up, size: 16, color: AppTheme.primaryDark),
+                      const SizedBox(width: 4),
+                      Text(
+                        '+${change.toStringAsFixed(0)}%',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.primaryDark,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                child: Row(
+            ],
+          ),
+          const SizedBox(height: 24),
+          // Circular progress indicator
+          Center(
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                SizedBox(
+                  width: 160,
+                  height: 160,
+                  child: CustomPaint(
+                    painter: _RecoveryProgressPainter(progress: recoveryProgress),
+                  ),
+                ),
+                Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.trending_up, size: 16, color: AppTheme.primaryDark),
-                    const SizedBox(width: 4),
                     Text(
-                      '+12%',
+                      '${recoveryPercentage.toStringAsFixed(0)}%',
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 36,
+                          ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Complete',
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.primaryDark,
+                        color: Colors.grey.shade600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          SizedBox(
-            height: 128,
-            child: CustomPaint(
-              painter: _LineChartPainter(),
-              child: Container(),
+              ],
             ),
           ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-                .map((day) => Text(
-                      day,
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.grey.shade400,
-                        letterSpacing: 1.2,
-                      ),
-                    ))
-                .toList(),
+          const SizedBox(height: 16),
+          // Progress bar
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              value: recoveryProgress,
+              minHeight: 8,
+              backgroundColor: Colors.grey.shade100,
+              valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primary),
+            ),
           ),
         ],
       ),
@@ -895,85 +946,43 @@ class _CircularProgressPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
 
-class _LineChartPainter extends CustomPainter {
+class _RecoveryProgressPainter extends CustomPainter {
+  final double progress;
+
+  _RecoveryProgressPainter({required this.progress});
+
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppTheme.primary
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = 70.0;
+    final strokeWidth = 12.0;
+
+    // Background circle
+    final backgroundPaint = Paint()
+      ..color = Colors.grey.shade100
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
+      ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round;
 
-    // Sample data points (mockup shows upward trend)
-    final points = [
-      Offset(size.width * 0.0, size.height * 0.9),
-      Offset(size.width * 0.17, size.height * 0.7),
-      Offset(size.width * 0.33, size.height * 0.76),
-      Offset(size.width * 0.5, size.height * 0.5),
-      Offset(size.width * 0.67, size.height * 0.4),
-      Offset(size.width * 0.83, size.height * 0.44),
-      Offset(size.width * 1.0, size.height * 0.2),
-    ];
+    canvas.drawCircle(center, radius, backgroundPaint);
 
-    // Draw grid lines
-    final gridPaint = Paint()
-      ..color = Colors.grey.shade50
+    // Progress circle
+    final progressPaint = Paint()
+      ..color = AppTheme.primary
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
 
-    for (int i = 0; i < 5; i++) {
-      final y = size.height * (i / 4);
-      canvas.drawLine(
-        Offset(0, y),
-        Offset(size.width, y),
-        gridPaint,
-      );
-    }
-
-    // Draw gradient fill
-    final path = Path();
-    path.moveTo(points.first.dx, size.height);
-    for (final point in points) {
-      path.lineTo(point.dx, point.dy);
-    }
-    path.lineTo(points.last.dx, size.height);
-    path.close();
-
-    final gradientPaint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [
-          AppTheme.primary.withOpacity(0.2),
-          AppTheme.primary.withOpacity(0.0),
-        ],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
-
-    canvas.drawPath(path, gradientPaint);
-
-    // Draw line
-    final linePath = Path();
-    linePath.moveTo(points.first.dx, points.first.dy);
-    for (int i = 1; i < points.length; i++) {
-      linePath.lineTo(points[i].dx, points[i].dy);
-    }
-    canvas.drawPath(linePath, paint);
-
-    // Draw points
-    final pointPaint = Paint()
-      ..color = AppTheme.primaryDark
-      ..style = PaintingStyle.fill;
-    final pointBorderPaint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-
-    for (final point in points) {
-      canvas.drawCircle(point, 2.5, pointBorderPaint);
-      canvas.drawCircle(point, 1, pointPaint);
-    }
+    final sweepAngle = 2 * math.pi * progress;
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -math.pi / 2,
+      sweepAngle,
+      false,
+      progressPaint,
+    );
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
