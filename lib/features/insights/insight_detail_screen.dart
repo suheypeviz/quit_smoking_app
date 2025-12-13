@@ -90,11 +90,9 @@ class _InsightDetailScreenState extends State<InsightDetailScreen> {
     return Scaffold(
       backgroundColor: AppTheme.backgroundLight,
       body: SafeArea(
-        child: Stack(
-          children: [
-            SingleChildScrollView(
-              padding: EdgeInsets.zero,
-              child: Column(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.zero,
+          child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Header
@@ -761,72 +759,9 @@ class _InsightDetailScreenState extends State<InsightDetailScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 100), // Space for bottom button
+                  const SizedBox(height: 24), // Bottom padding
                 ],
-              ),
-            ),
-
-            // Bottom Action Button
-            Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      AppTheme.backgroundLight.withOpacity(0.0),
-                      AppTheme.backgroundLight,
-                    ],
-                  ),
-                ),
-                child: SafeArea(
-                  child: Container(
-                    width: double.infinity,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade900,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.2),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () {},
-                        borderRadius: BorderRadius.circular(12),
-                        child: Center(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.edit_note, color: Colors.white, size: 20),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Log Journal Entry',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
