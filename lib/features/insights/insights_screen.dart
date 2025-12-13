@@ -4,6 +4,7 @@ import '../../data/repositories/insights_repository.dart';
 import '../../domain/models/health_insight.dart';
 import '../../domain/models/insight_category.dart';
 import '../../core/utils/icon_mapper.dart';
+import '../../app/app.dart';
 import '../../app/theme.dart';
 import 'insight_detail_screen.dart';
 
@@ -41,7 +42,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 children: [
                   IconButton(
                     icon: const Icon(Icons.arrow_back, color: Color(0xFF111814)),
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () {
+                      if (Navigator.of(context).canPop()) {
+                        Navigator.of(context).pop();
+                      } else {
+                        // Navigate to home screen via bottom navigation
+                        MainShell.of(context)?.navigateToTab(0);
+                      }
+                    },
                   ),
                   Expanded(
                     child: Text(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../data/local/local_store.dart';
 import '../../data/repositories/user_repository.dart';
 import '../../domain/models/financial_tracking.dart';
+import '../../app/app.dart';
 import '../../app/theme.dart';
 
 class FinancialTrackingScreen extends StatefulWidget {
@@ -77,7 +78,14 @@ class _FinancialTrackingScreenState extends State<FinancialTrackingScreen> {
                 children: [
                   IconButton(
                     icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF111814)),
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () {
+                      if (Navigator.of(context).canPop()) {
+                        Navigator.of(context).pop();
+                      } else {
+                        // Navigate to home screen via bottom navigation
+                        MainShell.of(context)?.navigateToTab(0);
+                      }
+                    },
                   ),
                   Expanded(
                     child: Text(

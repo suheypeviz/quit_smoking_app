@@ -24,6 +24,10 @@ class MyApp extends StatelessWidget {
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
+  static _MainShellState? of(BuildContext context) {
+    return context.findAncestorStateOfType<_MainShellState>();
+  }
+
   @override
   State<MainShell> createState() => _MainShellState();
 }
@@ -37,6 +41,12 @@ class _MainShellState extends State<MainShell> {
     FinancialTrackingScreen(),
     ProfileScreen(),
   ];
+
+  void navigateToTab(int index) {
+    setState(() {
+      _currentIndex = index;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
