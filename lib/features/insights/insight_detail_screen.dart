@@ -1,25 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../domain/models/health_insight.dart';
 import '../../domain/models/milestone_status.dart';
 import '../../domain/models/insight_category.dart';
 import '../../core/recovery/recovery_engine.dart';
 import '../../core/utils/icon_mapper.dart';
-import '../../data/local/local_store.dart';
-import '../../data/repositories/user_repository.dart';
+import '../../providers/user_profile_provider.dart';
 import '../../data/repositories/insights_repository.dart';
 import '../../data/local/asset_loader.dart';
 import '../../app/theme.dart';
 
-class InsightDetailScreen extends StatefulWidget {
+class InsightDetailScreen extends ConsumerStatefulWidget {
   final HealthInsight insight;
   const InsightDetailScreen({super.key, required this.insight});
 
   @override
-  State<InsightDetailScreen> createState() => _InsightDetailScreenState();
+  ConsumerState<InsightDetailScreen> createState() => _InsightDetailScreenState();
 }
 
-class _InsightDetailScreenState extends State<InsightDetailScreen> {
+class _InsightDetailScreenState extends ConsumerState<InsightDetailScreen> {
   bool _expanded = false;
   String _selectedTimeframe = '7 Days';
   DateTime? _quitDateTime;
@@ -28,18 +28,26 @@ class _InsightDetailScreenState extends State<InsightDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _loadQuitDate();
     _loadCategories();
+    // Load quit date after first frame when ref is available
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadQuitDate();
+    });
   }
 
   Future<void> _loadQuitDate() async {
-    final userRepo = UserRepository(LocalStore());
-    final profile = await userRepo.loadProfile();
-    if (mounted) {
-      setState(() {
-        _quitDateTime = profile.quitDateTime;
-      });
-    }
+    final profileAsync = ref.read(userProfileProvider);
+    await profileAsync.when(
+      data: (profile) {
+        if (mounted) {
+          setState(() {
+            _quitDateTime = profile.quitDateTime;
+          });
+        }
+      },
+      loading: () {},
+      error: (_, __) {},
+    );
   }
 
   Future<void> _loadCategories() async {

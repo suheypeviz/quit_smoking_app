@@ -1,22 +1,31 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../data/local/local_store.dart';
+import '../data/database/database_service.dart';
 import '../data/repositories/user_repository.dart';
-import '../domain/models/user_profile.dart';
+import '../domain/models/user_profile.dart' as domain;
 import '../domain/models/financial_tracking.dart';
 
-final userRepositoryProvider = Provider<UserRepository>((ref) {
-  return UserRepository(LocalStore());
+final databaseServiceProvider = Provider<DatabaseService>((ref) {
+  final db = DatabaseService();
+  // Connection is handled automatically on first request, 
+  // but we can trigger it here explicitly to start early.
+  db.connect();
+  ref.onDispose(() => db.close());
+  return db;
 });
 
-final userProfileProvider = AsyncNotifierProvider<UserProfileNotifier, UserProfile>(() {
+final userRepositoryProvider = Provider<UserRepository>((ref) {
+  return UserRepository(ref.read(databaseServiceProvider));
+});
+
+final userProfileProvider = AsyncNotifierProvider<UserProfileNotifier, domain.UserProfile>(() {
   return UserProfileNotifier();
 });
 
-class UserProfileNotifier extends AsyncNotifier<UserProfile> {
+class UserProfileNotifier extends AsyncNotifier<domain.UserProfile> {
   UserRepository get _repository => ref.read(userRepositoryProvider);
 
   @override
-  Future<UserProfile> build() async {
+  Future<domain.UserProfile> build() async {
     return await _repository.loadProfile();
   }
 

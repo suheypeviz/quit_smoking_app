@@ -1,59 +1,54 @@
 import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
+import '../database/app_database.dart';
 import '../../domain/models/financial_tracking.dart';
 
 class LocalStore {
-  static const _kQuitDate = "quitDateTime";
-  static const _kCigsPerDay = "cigarettesPerDay";
-  static const _kFinancial = "financialTracking";
-  static const _kUserName = "userName";
+  final AppDatabase _db;
+
+  LocalStore(this._db);
 
   Future<void> setQuitDate(DateTime? dt) async {
-    final sp = await SharedPreferences.getInstance();
-    if (dt == null) {
-      await sp.remove(_kQuitDate);
-    } else {
-      await sp.setString(_kQuitDate, dt.toIso8601String());
-    }
+    await _db.updateProfile(quitDate: dt);
   }
 
   Future<DateTime?> getQuitDate() async {
-    final sp = await SharedPreferences.getInstance();
-    final v = sp.getString(_kQuitDate);
-    return v == null ? null : DateTime.tryParse(v);
-    }
+    final profile = await _db.getProfile();
+    return profile?.quitDate;
+  }
 
   Future<void> setCigsPerDay(int value) async {
-    final sp = await SharedPreferences.getInstance();
-    await sp.setInt(_kCigsPerDay, value);
+    await _db.updateProfile(cigarettesPerDay: value);
   }
 
   Future<int> getCigsPerDay() async {
-    final sp = await SharedPreferences.getInstance();
-    return sp.getInt(_kCigsPerDay) ?? 0;
+    final profile = await _db.getProfile();
+    return profile?.cigarettesPerDay ?? 0;
   }
 
   Future<void> setFinancial(FinancialTracking value) async {
-    final sp = await SharedPreferences.getInstance();
-    await sp.setString(_kFinancial, jsonEncode(value.toJson()));
+    await _db.updateProfile(financialTrackingJson: jsonEncode(value.toJson()));
   }
 
   Future<FinancialTracking> getFinancial() async {
-    final sp = await SharedPreferences.getInstance();
-    final raw = sp.getString(_kFinancial);
-    if (raw == null) {
-      return FinancialTracking(frequency: SpendFrequency.daily, amount: 0, currencyCode: "USD");
+    final profile = await _db.getProfile();
+    if (profile == null || profile.financialTrackingJson.isEmpty) {
+      return FinancialTracking(
+        frequency: SpendFrequency.daily,
+        amount: 0,
+        currencyCode: "USD",
+      );
     }
-    return FinancialTracking.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    return FinancialTracking.fromJson(
+      jsonDecode(profile.financialTrackingJson) as Map<String, dynamic>,
+    );
   }
 
   Future<void> setUserName(String name) async {
-    final sp = await SharedPreferences.getInstance();
-    await sp.setString(_kUserName, name);
+    await _db.updateProfile(userName: name);
   }
 
   Future<String> getUserName() async {
-    final sp = await SharedPreferences.getInstance();
-    return sp.getString(_kUserName) ?? 'Alex';
+    final profile = await _db.getProfile();
+    return profile?.userName ?? 'Alex';
   }
 }

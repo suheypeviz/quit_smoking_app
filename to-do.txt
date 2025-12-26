@@ -4,6 +4,8 @@ data is not persistent (?)
 
 hard-coded daily insight
 
+database table for daily quotes.
+
 ------------
 some tweaks on calculations may be needed
 
@@ -20,5 +22,7 @@ swagger
 flutter
 
 db instead of shared_preferences
+
+connect drift to mysql
 
 provider and state management
