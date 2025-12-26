@@ -1,15 +1,13 @@
-import '../../core/constants/asset_paths.dart';
-import '../../data/local/asset_loader.dart';
+import '../database/database_service.dart';
 import '../../domain/models/quote.dart';
 
 class QuotesRepository {
-  final AssetLoader loader;
-  QuotesRepository(this.loader);
+  final DatabaseService _db;
+  QuotesRepository(this._db);
 
   Future<List<Quote>> getQuotes() async {
-    final json = await loader.loadJson(AssetPaths.quotes);
-    final list = (json["quotes"] as List<dynamic>? ?? const []);
-    return list.map((e) => Quote.fromJson(e as Map<String, dynamic>)).toList();
+    final data = await _db.getQuotes();
+    return data.map((e) => Quote.fromJson(e)).toList();
   }
 
   Future<Quote?> getQuoteOfTheDay(DateTime date) async {

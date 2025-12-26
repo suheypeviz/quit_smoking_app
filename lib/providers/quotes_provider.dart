@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../data/local/asset_loader.dart';
 import '../data/repositories/quotes_repository.dart';
+import 'user_profile_provider.dart';
 import '../domain/models/quote.dart';
 
 final quotesRepositoryProvider = Provider<QuotesRepository>((ref) {
-  return QuotesRepository(AssetLoader());
+  return QuotesRepository(ref.watch(databaseServiceProvider));
 });
 
 final quoteOfTheDayProvider = FutureProvider.family<Quote?, DateTime>((ref, date) async {

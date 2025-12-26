@@ -6,9 +6,8 @@ import '../../domain/models/milestone_status.dart';
 import '../../domain/models/insight_category.dart';
 import '../../core/recovery/recovery_engine.dart';
 import '../../core/utils/icon_mapper.dart';
+import '../../providers/insights_provider.dart';
 import '../../providers/user_profile_provider.dart';
-import '../../data/repositories/insights_repository.dart';
-import '../../data/local/asset_loader.dart';
 import '../../app/theme.dart';
 
 class InsightDetailScreen extends ConsumerStatefulWidget {
@@ -51,12 +50,16 @@ class _InsightDetailScreenState extends ConsumerState<InsightDetailScreen> {
   }
 
   Future<void> _loadCategories() async {
-    final repo = InsightsRepository(AssetLoader());
-    final categories = await repo.getCategories();
-    if (mounted) {
-      setState(() {
-        _categories = categories;
-      });
+    try {
+      final categories = await ref.read(categoriesProvider.future);
+      if (mounted) {
+        setState(() {
+          _categories = categories;
+        });
+      }
+    } catch (e) {
+      // Handle error or use defaults
+      print('Error loading categories: $e');
     }
   }
 

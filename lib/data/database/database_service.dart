@@ -1,5 +1,9 @@
+import 'dart:convert';
 import 'dart:io';
+import 'package:file/file.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:postgres/postgres.dart';
+import '../../core/constants/asset_paths.dart';
 
 class DatabaseService {
   Connection? _connection;
@@ -32,6 +36,8 @@ class DatabaseService {
       );
       print('Connected to PostgreSQL database!');
       await createTable();
+      await createContentTables();
+      await seedContent();
     } catch (e) {
       print('Error connecting to database: $e');
       _connection = null; // Ensure we can retry
@@ -47,9 +53,7 @@ class DatabaseService {
   }
 
   Future<void> createTable() async {
-    // Called from connect, so _connection should be valid or passing through here safely?
-    // If called externally, we might need check.
-    if (_connection == null) return; 
+    if (_connection == null) return;
 
     try {
       await _connection!.execute("""
@@ -61,10 +65,157 @@ class DatabaseService {
           financial_tracking_json TEXT
         );
       """);
-      print('Table created successfully');
+      print('Table users created successfully');
     } catch (e) {
-      print('Error creating table: $e');
+      print('Error creating users table: $e');
     }
+  }
+
+  Future<void> createContentTables() async {
+    if (_connection == null) return;
+
+    try {
+      await _connection!.execute("""
+        CREATE TABLE IF NOT EXISTS categories (
+            category_id VARCHAR(50) PRIMARY KEY,
+            label VARCHAR(100) NOT NULL,
+            icon_name VARCHAR(50)
+        );
+
+        CREATE TABLE IF NOT EXISTS health_insights (
+            insight_id VARCHAR(50) PRIMARY KEY,
+            title VARCHAR(255) NOT NULL,
+            subtitle TEXT,
+            hero_image_key VARCHAR(100),
+            category_ids TEXT[], 
+            science TEXT[],
+            timeline JSONB,
+            evidence_links JSONB
+        );
+
+        CREATE TABLE IF NOT EXISTS quotes (
+            quote_id VARCHAR(50) PRIMARY KEY,
+            text TEXT NOT NULL,
+            author VARCHAR(100),
+            tags TEXT[]
+        );
+      """);
+      print('Content tables created successfully');
+    } catch (e) {
+      print('Error creating content tables: $e');
+    }
+  }
+
+  Future<void> seedContent() async {
+    if (_connection == null) return;
+
+    try {
+      // Check if categories exist
+      final catCheck = await _connection!.execute('SELECT 1 FROM categories LIMIT 1');
+      if (catCheck.isEmpty) {
+        print('Seeding categories and insights...');
+        final jsonString = await rootBundle.loadString(AssetPaths.insights);
+        final data = jsonDecode(jsonString) as Map<String, dynamic>;
+        
+        // Seed Categories
+        final categories = (data['categories'] as List).cast<Map<String, dynamic>>();
+        for (final cat in categories) {
+           await _connection!.execute(
+             Sql.named('INSERT INTO categories (category_id, label, icon_name) VALUES (@id, @label, @icon)'),
+             parameters: {'id': cat['id'], 'label': cat['label'], 'icon': cat['icon']}
+           );
+        }
+
+        // Seed Insights
+        final insights = (data['insights'] as List).cast<Map<String, dynamic>>();
+        for (final insight in insights) {
+           await _connection!.execute(
+             Sql.named('''
+               INSERT INTO health_insights 
+               (insight_id, title, subtitle, hero_image_key, category_ids, science, timeline, evidence_links) 
+               VALUES (@id, @title, @subtitle, @hero, @cats, @science, @timeline, @links)
+             '''),
+             parameters: {
+               'id': insight['id'],
+               'title': insight['title'],
+               'subtitle': insight['subtitle'],
+               'hero': insight['heroImageKey'],
+               'cats': insight['categoryIds'], // Postgres driver handles List<String> to TEXT[] usually, or need TypedValue
+               'science': insight['science'],
+               'timeline': jsonEncode(insight['timeline']),
+               'links': jsonEncode(insight['evidenceLinks']),
+             }
+           );
+        }
+      }
+
+      // Check if quotes exist
+      final quoteCheck = await _connection!.execute('SELECT 1 FROM quotes LIMIT 1');
+      if (quoteCheck.isEmpty) {
+        print('Seeding quotes...');
+        final jsonString = await rootBundle.loadString(AssetPaths.quotes);
+        final data = jsonDecode(jsonString) as Map<String, dynamic>;
+        final quotes = (data['quotes'] as List).cast<Map<String, dynamic>>();
+        
+        for (final q in quotes) {
+           await _connection!.execute(
+             Sql.named('INSERT INTO quotes (quote_id, text, author, tags) VALUES (@id, @text, @author, @tags)'),
+             parameters: {
+               'id': q['id'],
+               'text': q['text'],
+               'author': q['author'],
+               'tags': q['tags'],
+             }
+           );
+        }
+      }
+    } catch (e) {
+      print('Error seeding content: $e');
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getInsightCategories() async {
+    await _ensureConnection();
+    if (_connection == null) return [];
+    final result = await _connection!.execute('SELECT category_id, label, icon_name FROM categories');
+    return result.map((r) => {
+      'id': r[0],
+      'label': r[1],
+      'icon': r[2],
+    }).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> getHealthInsights() async {
+    await _ensureConnection();
+    if (_connection == null) return [];
+    
+    // Note: arrays and jsonb come back as specific types depending on driver
+    final result = await _connection!.execute('SELECT insight_id, title, subtitle, hero_image_key, category_ids, science, timeline, evidence_links FROM health_insights');
+    
+    return result.map((r) {
+      return {
+        'id': r[0],
+        'title': r[1],
+        'subtitle': r[2],
+        'heroImageKey': r[3],
+        'categoryIds': r[4], // List<dynamic> or List<String>
+        'science': r[5],
+        'timeline': r[6], // Should be valid JSON object/list usually
+        'evidenceLinks': r[7]
+      };
+    }).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> getQuotes() async {
+    await _ensureConnection();
+    if (_connection == null) return [];
+    final result = await _connection!.execute('SELECT quote_id, text, author, tags FROM quotes');
+    return result.map((r) => {
+      'id': r[0],
+      'text': r[1],
+      'author': r[2],
+      'tags': r[3],
+    }).toList();
   }
 
   Future<void> saveUser({

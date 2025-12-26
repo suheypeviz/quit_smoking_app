@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../data/local/asset_loader.dart';
 import '../data/repositories/insights_repository.dart';
-import '../domain/models/health_insight.dart';
-import '../domain/models/insight_category.dart';
+import '../../domain/models/health_insight.dart';
+import '../../domain/models/insight_category.dart';
+import 'user_profile_provider.dart';
 
 final insightsRepositoryProvider = Provider<InsightsRepository>((ref) {
-  return InsightsRepository(AssetLoader());
+  return InsightsRepository(ref.watch(databaseServiceProvider));
 });
 
 final insightsProvider = FutureProvider<List<HealthInsight>>((ref) async {
