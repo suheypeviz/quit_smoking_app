@@ -1,3 +1,7 @@
+docker run -d --name my_postgres_container -e POSTGRES_PASSWORD=mysecretpassword -p 5432:5432 postgres
+docker exec -it my_postgres_container psql -U postgres
+
+
 dark mode button not working
 
 data is not persistent (?)
@@ -5,6 +9,14 @@ data is not persistent (?)
 hard-coded daily insight
 
 database table for daily quotes.
+
+quotes are not visible (check db)
+
+insight links are not working
+
+recreation of quote and insight table will possibly solve the issue
+
+Good morning, evening, night ?check
 
 ------------
 some tweaks on calculations may be needed

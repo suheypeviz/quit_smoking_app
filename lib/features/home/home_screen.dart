@@ -529,7 +529,7 @@ class HomeScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                q == null ? 'Loading your daily motivation...' : '"${q.text}"',
+                q == null ? 'Stay strong on your journey!' : '"${q.text}"',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontSize: 18,
                       fontWeight: FontWeight.w500,

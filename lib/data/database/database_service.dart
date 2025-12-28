@@ -37,7 +37,12 @@ class DatabaseService {
       print('Connected to PostgreSQL database!');
       await createTable();
       await createContentTables();
-      await seedContent();
+      try {
+        await seedContent();
+      } catch (e) {
+        print('Error seeding content: $e');
+        // Don't kill connection if seeding fails, but maybe simple tables exist?
+      }
     } catch (e) {
       print('Error connecting to database: $e');
       _connection = null; // Ensure we can retry
@@ -65,7 +70,7 @@ class DatabaseService {
           financial_tracking_json TEXT
         );
       """);
-      print('Table users created successfully');
+      print('Users table ready');
     } catch (e) {
       print('Error creating users table: $e');
     }
@@ -81,7 +86,9 @@ class DatabaseService {
             label VARCHAR(100) NOT NULL,
             icon_name VARCHAR(50)
         );
+      """);
 
+      await _connection!.execute("""
         CREATE TABLE IF NOT EXISTS health_insights (
             insight_id VARCHAR(50) PRIMARY KEY,
             title VARCHAR(255) NOT NULL,
@@ -92,7 +99,9 @@ class DatabaseService {
             timeline JSONB,
             evidence_links JSONB
         );
+      """);
 
+      await _connection!.execute("""
         CREATE TABLE IF NOT EXISTS quotes (
             quote_id VARCHAR(50) PRIMARY KEY,
             text TEXT NOT NULL,
@@ -100,7 +109,14 @@ class DatabaseService {
             tags TEXT[]
         );
       """);
-      print('Content tables created successfully');
+
+        // Add constraints if they don't exist (using DO block for safety/idempotency in raw SQL is hard, 
+        // so we just try/catch the constraint creation separately or check system catalog? 
+        // Postgres simpler approach: just try to add, if fails (exists) ignore.)
+        // However, basic CREATE TABLE doesn't support IF NOT EXISTS for constraints easily.
+        // We will skip complex constraint checks to avoid startup errors on existing tables.
+      
+      print('Content tables ready');
     } catch (e) {
       print('Error creating content tables: $e');
     }
@@ -140,8 +156,8 @@ class DatabaseService {
                'title': insight['title'],
                'subtitle': insight['subtitle'],
                'hero': insight['heroImageKey'],
-               'cats': insight['categoryIds'], // Postgres driver handles List<String> to TEXT[] usually, or need TypedValue
-               'science': insight['science'],
+               'cats': (insight['categoryIds'] as List?)?.cast<String>() ?? [], 
+               'science': (insight['science'] as List?)?.cast<String>() ?? [],
                'timeline': jsonEncode(insight['timeline']),
                'links': jsonEncode(insight['evidenceLinks']),
              }
@@ -164,13 +180,14 @@ class DatabaseService {
                'id': q['id'],
                'text': q['text'],
                'author': q['author'],
-               'tags': q['tags'],
+               'tags': (q['tags'] as List?)?.cast<String>() ?? [],
              }
            );
         }
       }
     } catch (e) {
       print('Error seeding content: $e');
+      rethrow;
     }
   }
 

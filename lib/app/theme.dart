@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
   // Colors from mockups
@@ -34,48 +35,17 @@ class AppTheme {
         foregroundColor: const Color(0xFF111814),
         centerTitle: true,
       ),
-      textTheme: const TextTheme(
-        displayLarge: TextStyle(
-          fontFamily: 'Manrope',
-          fontWeight: FontWeight.w800,
-          color: Color(0xFF111814),
-        ),
-        displayMedium: TextStyle(
-          fontFamily: 'Manrope',
-          fontWeight: FontWeight.w700,
-          color: Color(0xFF111814),
-        ),
-        headlineSmall: TextStyle(
-          fontFamily: 'Manrope',
-          fontWeight: FontWeight.w700,
-          fontSize: 20,
-          color: Color(0xFF111814),
-        ),
-        titleLarge: TextStyle(
-          fontFamily: 'Manrope',
-          fontWeight: FontWeight.w700,
-          color: Color(0xFF111814),
-        ),
-        titleMedium: TextStyle(
-          fontFamily: 'Manrope',
-          fontWeight: FontWeight.w600,
-          color: Color(0xFF111814),
-        ),
-        bodyLarge: TextStyle(
-          fontFamily: 'Manrope',
-          fontWeight: FontWeight.w400,
-          color: Color(0xFF111814),
-        ),
-        bodyMedium: TextStyle(
-          fontFamily: 'Manrope',
-          fontWeight: FontWeight.w400,
-          color: Color(0xFF475569),
-        ),
-        labelLarge: TextStyle(
-          fontFamily: 'Manrope',
-          fontWeight: FontWeight.w600,
-          color: Color(0xFF64748B),
-        ),
+      textTheme: GoogleFonts.manropeTextTheme(
+        ThemeData.light().textTheme,
+      ).copyWith(
+        displayLarge: TextStyle(fontWeight: FontWeight.w800, color: const Color(0xFF111814)),
+        displayMedium: TextStyle(fontWeight: FontWeight.w700, color: const Color(0xFF111814)),
+        headlineSmall: TextStyle(fontWeight: FontWeight.w700, fontSize: 20, color: const Color(0xFF111814)),
+        titleLarge: TextStyle(fontWeight: FontWeight.w700, color: const Color(0xFF111814)),
+        titleMedium: TextStyle(fontWeight: FontWeight.w600, color: const Color(0xFF111814)),
+        bodyLarge: TextStyle(fontWeight: FontWeight.w400, color: const Color(0xFF111814)),
+        bodyMedium: TextStyle(fontWeight: FontWeight.w400, color: const Color(0xFF475569)),
+        labelLarge: TextStyle(fontWeight: FontWeight.w600, color: const Color(0xFF64748B)),
       ),
     );
   }
@@ -106,48 +76,17 @@ class AppTheme {
         foregroundColor: Colors.white,
         centerTitle: true,
       ),
-      textTheme: const TextTheme(
-        displayLarge: TextStyle(
-          fontFamily: 'Manrope',
-          fontWeight: FontWeight.w800,
-          color: Colors.white,
-        ),
-        displayMedium: TextStyle(
-          fontFamily: 'Manrope',
-          fontWeight: FontWeight.w700,
-          color: Colors.white,
-        ),
-        headlineSmall: TextStyle(
-          fontFamily: 'Manrope',
-          fontWeight: FontWeight.w700,
-          fontSize: 20,
-          color: Colors.white,
-        ),
-        titleLarge: TextStyle(
-          fontFamily: 'Manrope',
-          fontWeight: FontWeight.w700,
-          color: Colors.white,
-        ),
-        titleMedium: TextStyle(
-          fontFamily: 'Manrope',
-          fontWeight: FontWeight.w600,
-          color: Colors.white,
-        ),
-        bodyLarge: TextStyle(
-          fontFamily: 'Manrope',
-          fontWeight: FontWeight.w400,
-          color: Colors.white,
-        ),
-        bodyMedium: TextStyle(
-          fontFamily: 'Manrope',
-          fontWeight: FontWeight.w400,
-          color: Color(0xFF94A3B8),
-        ),
-        labelLarge: TextStyle(
-          fontFamily: 'Manrope',
-          fontWeight: FontWeight.w600,
-          color: Color(0xFF94A3B8),
-        ),
+      textTheme: GoogleFonts.manropeTextTheme(
+        ThemeData.dark().textTheme,
+      ).copyWith(
+        displayLarge: TextStyle(fontWeight: FontWeight.w800, color: Colors.white),
+        displayMedium: TextStyle(fontWeight: FontWeight.w700, color: Colors.white),
+        headlineSmall: TextStyle(fontWeight: FontWeight.w700, fontSize: 20, color: Colors.white),
+        titleLarge: TextStyle(fontWeight: FontWeight.w700, color: Colors.white),
+        titleMedium: TextStyle(fontWeight: FontWeight.w600, color: Colors.white),
+        bodyLarge: TextStyle(fontWeight: FontWeight.w400, color: Colors.white),
+        bodyMedium: TextStyle(fontWeight: FontWeight.w400, color: const Color(0xFF94A3B8)),
+        labelLarge: TextStyle(fontWeight: FontWeight.w600, color: const Color(0xFF94A3B8)),
       ),
     );
   }
