@@ -52,7 +52,14 @@ class DatabaseService {
   }
 
   Future<void> _ensureConnection() async {
-    if (_connection == null) {
+    if (_connection == null || !_connection!.isOpen) {
+      // Force close existing if not null but closed/broken to clear state
+      if (_connection != null) {
+        try {
+          await _connection!.close();
+        } catch (_) {}
+        _connection = null;
+      }
       await connect();
     }
   }
@@ -111,12 +118,12 @@ class DatabaseService {
         );
       """);
 
-        // Add constraints if they don't exist (using DO block for safety/idempotency in raw SQL is hard, 
-        // so we just try/catch the constraint creation separately or check system catalog? 
-        // Postgres simpler approach: just try to add, if fails (exists) ignore.)
-        // However, basic CREATE TABLE doesn't support IF NOT EXISTS for constraints easily.
-        // We will skip complex constraint checks to avoid startup errors on existing tables.
-      
+      // Add constraints if they don't exist (using DO block for safety/idempotency in raw SQL is hard,
+      // so we just try/catch the constraint creation separately or check system catalog?
+      // Postgres simpler approach: just try to add, if fails (exists) ignore.)
+      // However, basic CREATE TABLE doesn't support IF NOT EXISTS for constraints easily.
+      // We will skip complex constraint checks to avoid startup errors on existing tables.
+
       print('Content tables ready');
     } catch (e) {
       print('Error creating content tables: $e');
@@ -128,62 +135,76 @@ class DatabaseService {
 
     try {
       // Check if categories exist
-      final catCheck = await _connection!.execute('SELECT 1 FROM categories LIMIT 1');
+      final catCheck = await _connection!.execute(
+        'SELECT 1 FROM categories LIMIT 1',
+      );
       if (catCheck.isEmpty) {
         print('Seeding categories and insights...');
         final jsonString = await rootBundle.loadString(AssetPaths.insights);
         final data = jsonDecode(jsonString) as Map<String, dynamic>;
-        
+
         // Seed Categories
-        final categories = (data['categories'] as List).cast<Map<String, dynamic>>();
+        final categories = (data['categories'] as List)
+            .cast<Map<String, dynamic>>();
         for (final cat in categories) {
-           await _connection!.execute(
-             Sql.named('INSERT INTO categories (category_id, label, icon_name) VALUES (@id, @label, @icon)'),
-             parameters: {'id': cat['id'], 'label': cat['label'], 'icon': cat['icon']}
-           );
+          await _connection!.execute(
+            Sql.named(
+              'INSERT INTO categories (category_id, label, icon_name) VALUES (@id, @label, @icon)',
+            ),
+            parameters: {
+              'id': cat['id'],
+              'label': cat['label'],
+              'icon': cat['icon'],
+            },
+          );
         }
 
         // Seed Insights
-        final insights = (data['insights'] as List).cast<Map<String, dynamic>>();
+        final insights = (data['insights'] as List)
+            .cast<Map<String, dynamic>>();
         for (final insight in insights) {
-           await _connection!.execute(
-             Sql.named('''
+          await _connection!.execute(
+            Sql.named('''
                INSERT INTO health_insights 
                (insight_id, title, subtitle, hero_image_key, category_ids, science, timeline, evidence_links) 
                VALUES (@id, @title, @subtitle, @hero, @cats, @science, @timeline, @links)
              '''),
-             parameters: {
-               'id': insight['id'],
-               'title': insight['title'],
-               'subtitle': insight['subtitle'],
-               'hero': insight['heroImageKey'],
-               'cats': (insight['categoryIds'] as List?)?.cast<String>() ?? [], 
-               'science': (insight['science'] as List?)?.cast<String>() ?? [],
-               'timeline': jsonEncode(insight['timeline']),
-               'links': jsonEncode(insight['evidenceLinks']),
-             }
-           );
+            parameters: {
+              'id': insight['id'],
+              'title': insight['title'],
+              'subtitle': insight['subtitle'],
+              'hero': insight['heroImageKey'],
+              'cats': (insight['categoryIds'] as List?)?.cast<String>() ?? [],
+              'science': (insight['science'] as List?)?.cast<String>() ?? [],
+              'timeline': jsonEncode(insight['timeline']),
+              'links': jsonEncode(insight['evidenceLinks']),
+            },
+          );
         }
       }
 
       // Check if quotes exist
-      final quoteCheck = await _connection!.execute('SELECT 1 FROM quotes LIMIT 1');
+      final quoteCheck = await _connection!.execute(
+        'SELECT 1 FROM quotes LIMIT 1',
+      );
       if (quoteCheck.isEmpty) {
         print('Seeding quotes...');
         final jsonString = await rootBundle.loadString(AssetPaths.quotes);
         final data = jsonDecode(jsonString) as Map<String, dynamic>;
         final quotes = (data['quotes'] as List).cast<Map<String, dynamic>>();
-        
+
         for (final q in quotes) {
-           await _connection!.execute(
-             Sql.named('INSERT INTO quotes (quote_id, text, author, tags) VALUES (@id, @text, @author, @tags)'),
-             parameters: {
-               'id': q['id'],
-               'text': q['text'],
-               'author': q['author'],
-               'tags': (q['tags'] as List?)?.cast<String>() ?? [],
-             }
-           );
+          await _connection!.execute(
+            Sql.named(
+              'INSERT INTO quotes (quote_id, text, author, tags) VALUES (@id, @text, @author, @tags)',
+            ),
+            parameters: {
+              'id': q['id'],
+              'text': q['text'],
+              'author': q['author'],
+              'tags': (q['tags'] as List?)?.cast<String>() ?? [],
+            },
+          );
         }
       }
     } catch (e) {
@@ -195,21 +216,23 @@ class DatabaseService {
   Future<List<Map<String, dynamic>>> getInsightCategories() async {
     await _ensureConnection();
     if (_connection == null) return [];
-    final result = await _connection!.execute('SELECT category_id, label, icon_name FROM categories');
-    return result.map((r) => {
-      'id': r[0],
-      'label': r[1],
-      'icon': r[2],
-    }).toList();
+    final result = await _connection!.execute(
+      'SELECT category_id, label, icon_name FROM categories',
+    );
+    return result
+        .map((r) => {'id': r[0], 'label': r[1], 'icon': r[2]})
+        .toList();
   }
 
   Future<List<Map<String, dynamic>>> getHealthInsights() async {
     await _ensureConnection();
     if (_connection == null) return [];
-    
+
     // Note: arrays and jsonb come back as specific types depending on driver
-    final result = await _connection!.execute('SELECT insight_id, title, subtitle, hero_image_key, category_ids, science, timeline, evidence_links FROM health_insights');
-    
+    final result = await _connection!.execute(
+      'SELECT insight_id, title, subtitle, hero_image_key, category_ids, science, timeline, evidence_links FROM health_insights',
+    );
+
     return result.map((r) {
       return {
         'id': r[0],
@@ -219,7 +242,7 @@ class DatabaseService {
         'categoryIds': r[4], // List<dynamic> or List<String>
         'science': r[5],
         'timeline': r[6], // Should be valid JSON object/list usually
-        'evidenceLinks': r[7]
+        'evidenceLinks': r[7],
       };
     }).toList();
   }
@@ -227,14 +250,15 @@ class DatabaseService {
   Future<List<Map<String, dynamic>>> getQuotes() async {
     await _ensureConnection();
     if (_connection == null) return [];
-    final result = await _connection!.execute('SELECT quote_id, text, author, tags FROM quotes');
-    return result.map((r) => {
-      'id': r[0],
-      'text': r[1],
-      'author': r[2],
-      'tags': r[3],
-    }).toList();
+    final result = await _connection!.execute(
+      'SELECT quote_id, text, author, tags FROM quotes',
+    );
+    return result
+        .map((r) => {'id': r[0], 'text': r[1], 'author': r[2], 'tags': r[3]})
+        .toList();
   }
+
+  int? _currentUserId;
 
   Future<void> saveUser({
     required String name,
@@ -245,37 +269,25 @@ class DatabaseService {
   }) async {
     await _ensureConnection();
     if (_connection == null) return;
+    if (_currentUserId == null) {
+      print('Error saving user: No user logged in');
+      return;
+    }
 
     try {
-      // Check if user exists (assuming single user app, we basically upsert row 1)
-      final checkResult = await _connection!.execute('SELECT user_id FROM users LIMIT 1');
-      
-      if (checkResult.isEmpty) {
-        // Insert
-        await _connection!.execute(
-          Sql.named('INSERT INTO users (user_name, password_hash, quit_date, cigarettes_per_day, financial_tracking_json) VALUES (@name, @pass, @quitDate, @cigs, @financial)'),
-          parameters: {
-            'name': name,
-            'quitDate': quitDate,
-            'cigs': cigarettesPerDay,
-            'financial': financialTrackingJson,
-            'pass': passwordHash,
-          },
-        );
-      } else {
-        // Update
-        final id = checkResult.first[0];
-        await _connection!.execute(
-          Sql.named('UPDATE users SET user_name = @name, quit_date = @quitDate, cigarettes_per_day = @cigs, financial_tracking_json = @financial WHERE user_id = @id'),
-          parameters: {
-            'id': id,
-            'name': name,
-            'quitDate': quitDate,
-            'cigs': cigarettesPerDay,
-            'financial': financialTrackingJson,
-          },
-        );
-      }
+      // Update current user
+      await _connection!.execute(
+        Sql.named(
+          'UPDATE users SET user_name = @name, quit_date = @quitDate, cigarettes_per_day = @cigs, financial_tracking_json = @financial WHERE user_id = @id',
+        ),
+        parameters: {
+          'id': _currentUserId,
+          'name': name,
+          'quitDate': quitDate,
+          'cigs': cigarettesPerDay,
+          'financial': financialTrackingJson,
+        },
+      );
     } catch (e) {
       print('Error saving user: $e');
       rethrow;
@@ -293,8 +305,10 @@ class DatabaseService {
     if (_connection == null) return;
 
     try {
-      await _connection!.execute(
-        Sql.named('INSERT INTO users (user_name, password_hash, quit_date, cigarettes_per_day, financial_tracking_json) VALUES (@name, @pass, @quitDate, @cigs, @financial)'),
+      final result = await _connection!.execute(
+        Sql.named(
+          'INSERT INTO users (user_name, password_hash, quit_date, cigarettes_per_day, financial_tracking_json) VALUES (@name, @pass, @quitDate, @cigs, @financial) RETURNING user_id',
+        ),
         parameters: {
           'name': name,
           'pass': passwordHash,
@@ -303,6 +317,9 @@ class DatabaseService {
           'financial': financialTrackingJson,
         },
       );
+      if (result.isNotEmpty) {
+        _currentUserId = result.first[0] as int;
+      }
     } catch (e) {
       print('Error registering user: $e');
       rethrow;
@@ -312,10 +329,16 @@ class DatabaseService {
   Future<Map<String, dynamic>?> getUser() async {
     await _ensureConnection();
     if (_connection == null) return null;
+    if (_currentUserId == null) return null;
 
     try {
-      final result = await _connection!.execute('SELECT user_name, quit_date, cigarettes_per_day, financial_tracking_json FROM users LIMIT 1');
-      
+      final result = await _connection!.execute(
+        Sql.named(
+          'SELECT user_name, quit_date, cigarettes_per_day, financial_tracking_json FROM users WHERE user_id = @id LIMIT 1',
+        ),
+        parameters: {'id': _currentUserId},
+      );
+
       if (result.isEmpty) return null;
 
       final row = result.first;
@@ -331,27 +354,31 @@ class DatabaseService {
     }
   }
 
-  Future<Map<String, dynamic>?> login(String username, String passwordHash) async {
+  Future<Map<String, dynamic>?> login(
+    String username,
+    String passwordHash,
+  ) async {
     await _ensureConnection();
     if (_connection == null) return null;
 
     try {
       final result = await _connection!.execute(
-        Sql.named('SELECT user_name, quit_date, cigarettes_per_day, financial_tracking_json FROM users WHERE user_name = @name AND password_hash = @hash LIMIT 1'),
-        parameters: {
-          'name': username,
-          'hash': passwordHash,
-        },
+        Sql.named(
+          'SELECT user_id, user_name, quit_date, cigarettes_per_day, financial_tracking_json FROM users WHERE user_name = @name AND password_hash = @hash LIMIT 1',
+        ),
+        parameters: {'name': username, 'hash': passwordHash},
       );
-      
+
       if (result.isEmpty) return null;
 
       final row = result.first;
+      _currentUserId = row[0] as int; // Set session
+
       return {
-        'userName': row[0] as String,
-        'quitDate': row[1] as DateTime?,
-        'cigarettesPerDay': row[2] as int,
-        'financialTrackingJson': row[3] as String?,
+        'userName': row[1] as String,
+        'quitDate': row[2] as DateTime?,
+        'cigarettesPerDay': row[3] as int,
+        'financialTrackingJson': row[4] as String?,
       };
     } catch (e) {
       print('Error logging in: $e');

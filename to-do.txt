@@ -3,13 +3,12 @@ docker exec -it my_postgres_container psql -U postgres
 
 AUTH (register/login) module
 
-user is not changed after login
-user edit pencil icon
-logout
+remove pencil icon and edit logic
+
 
 dark mode button not working
 
-random quotes and featured health insight
+random daily quote and featured health insight
 
 ------------
 some tweaks on calculations may be needed

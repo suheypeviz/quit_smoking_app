@@ -83,13 +83,13 @@ class HomeScreen extends ConsumerWidget {
 
     final fin = profile.financialTracking;
     final cigs = profile.cigarettesPerDay;
-    final spendPerDay = (quit == null || fin == null)
+    final spendPerDay = (quit == null)
         ? 0.0
         : MoneyUtils.spendPerDay(fin: fin, cigarettesPerDay: cigs);
     final totalSaved = (quit == null)
         ? 0.0
         : MoneyUtils.totalSaved(
-            quitDateTime: quit!,
+            quitDateTime: quit,
             now: now,
             spendPerDay: spendPerDay,
           );
@@ -180,15 +180,6 @@ class HomeScreen extends ConsumerWidget {
                                 fontWeight: FontWeight.bold,
                                 fontSize: 20,
                               ),
-                        ),
-                        const SizedBox(width: 8),
-                        IconButton(
-                          icon: const Icon(Icons.edit, size: 18),
-                          color: Colors.grey.shade600,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
-                          onPressed: () =>
-                              _showEditNameDialog(context, ref, profile.name),
                         ),
                       ],
                     ),
@@ -931,54 +922,6 @@ class HomeScreen extends ConsumerWidget {
   }
 
   static double _clamp01(double v) => v.clamp(0.0, 1.0);
-
-  Future<void> _showEditNameDialog(
-    BuildContext context,
-    WidgetRef ref,
-    String currentName,
-  ) async {
-    final nameController = TextEditingController(text: currentName);
-
-    final result = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Edit Name'),
-        content: TextField(
-          controller: nameController,
-          autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Name',
-            hintText: 'Enter your name',
-            border: OutlineInputBorder(),
-          ),
-          maxLength: 50,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final newName = nameController.text.trim();
-              if (newName.isNotEmpty) {
-                Navigator.of(context).pop(newName);
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primary,
-              foregroundColor: AppTheme.backgroundDark,
-            ),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-
-    if (result != null && result.isNotEmpty) {
-      await ref.read(userProfileProvider.notifier).updateName(result);
-    }
-  }
 }
 
 class _CircularProgressPainter extends CustomPainter {
