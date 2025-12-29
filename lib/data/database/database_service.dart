@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:crypto/crypto.dart';
 import 'package:file/file.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:postgres/postgres.dart';
@@ -77,9 +78,31 @@ class DatabaseService {
           password_hash VARCHAR(255),
           quit_date TIMESTAMP,
           cigarettes_per_day INTEGER DEFAULT 0,
-          financial_tracking_json TEXT
+          financial_tracking_json TEXT,
+          refresh_token_hash VARCHAR(255),
+          token_revoked_at TIMESTAMP
         );
       """);
+      
+      // Add columns if they don't exist (for existing databases)
+      try {
+        await _connection!.execute("""
+          ALTER TABLE users 
+          ADD COLUMN IF NOT EXISTS refresh_token_hash VARCHAR(255);
+        """);
+      } catch (e) {
+        // Column might already exist, ignore
+      }
+      
+      try {
+        await _connection!.execute("""
+          ALTER TABLE users 
+          ADD COLUMN IF NOT EXISTS token_revoked_at TIMESTAMP;
+        """);
+      } catch (e) {
+        // Column might already exist, ignore
+      }
+      
       print('Users table ready');
     } catch (e) {
       print('Error creating users table: $e');
@@ -412,5 +435,130 @@ class DatabaseService {
 
   void clearCurrentUser() {
     _currentUserId = null;
+  }
+
+  /// Gets the current user ID
+  int? getCurrentUserId() {
+    return _currentUserId;
+  }
+
+  /// Sets the current user ID (used when restoring from token)
+  void setCurrentUserId(int userId) {
+    _currentUserId = userId;
+  }
+
+  /// Stores refresh token hash for a user
+  Future<void> storeRefreshTokenHash(int userId, String refreshTokenHash) async {
+    await _ensureConnection();
+    if (_connection == null) return;
+
+    try {
+      await _connection!.execute(
+        Sql.named(
+          'UPDATE users SET refresh_token_hash = @hash, token_revoked_at = NULL WHERE user_id = @id',
+        ),
+        parameters: {
+          'id': userId,
+          'hash': refreshTokenHash,
+        },
+      );
+    } catch (e) {
+      print('Error storing refresh token hash: $e');
+      rethrow;
+    }
+  }
+
+  /// Gets refresh token hash for a user
+  Future<String?> getRefreshTokenHash(int userId) async {
+    await _ensureConnection();
+    if (_connection == null) return null;
+
+    try {
+      final result = await _connection!.execute(
+        Sql.named(
+          'SELECT refresh_token_hash FROM users WHERE user_id = @id LIMIT 1',
+        ),
+        parameters: {'id': userId},
+      );
+
+      if (result.isEmpty) return null;
+      return result.first[0] as String?;
+    } catch (e) {
+      print('Error getting refresh token hash: $e');
+      return null;
+    }
+  }
+
+  /// Checks if tokens are revoked for a user
+  Future<bool> isTokenRevoked(int userId) async {
+    await _ensureConnection();
+    if (_connection == null) return true; // Assume revoked if can't check
+
+    try {
+      final result = await _connection!.execute(
+        Sql.named(
+          'SELECT token_revoked_at FROM users WHERE user_id = @id LIMIT 1',
+        ),
+        parameters: {'id': userId},
+      );
+
+      if (result.isEmpty) return true; // User doesn't exist, consider revoked
+
+      final revokedAt = result.first[0] as DateTime?;
+      return revokedAt != null;
+    } catch (e) {
+      print('Error checking token revocation: $e');
+      return true; // Assume revoked on error
+    }
+  }
+
+  /// Revokes all tokens for a user
+  Future<void> revokeTokens(int userId) async {
+    await _ensureConnection();
+    if (_connection == null) return;
+
+    try {
+      await _connection!.execute(
+        Sql.named(
+          'UPDATE users SET token_revoked_at = @now, refresh_token_hash = NULL WHERE user_id = @id',
+        ),
+        parameters: {
+          'id': userId,
+          'now': DateTime.now(),
+        },
+      );
+    } catch (e) {
+      print('Error revoking tokens: $e');
+      rethrow;
+    }
+  }
+
+  /// Validates refresh token hash against stored hash
+  Future<bool> validateRefreshToken(int userId, String refreshToken) async {
+    await _ensureConnection();
+    if (_connection == null) return false;
+
+    // First check if tokens are revoked
+    final isRevoked = await isTokenRevoked(userId);
+    if (isRevoked) {
+      return false;
+    }
+
+    // Get stored hash
+    final storedHash = await getRefreshTokenHash(userId);
+    if (storedHash == null) {
+      return false;
+    }
+
+    // Hash the provided token and compare
+    final tokenHash = _hashToken(refreshToken);
+    return tokenHash == storedHash;
+  }
+
+  /// Hashes a token (using same method as password hashing)
+  String _hashToken(String token) {
+    final bytes = utf8.encode(token);
+    final digest = sha256.convert(bytes);
+    return digest.toString();
   }
 }

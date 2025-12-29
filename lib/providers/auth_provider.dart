@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/repositories/user_repository.dart';
+import '../core/services/token_storage_service.dart';
 import 'user_profile_provider.dart';
 
 // Authentication State
@@ -23,13 +24,41 @@ class AuthNotifier extends StateNotifier<AuthState> {
   final UserRepository _repository;
   final Ref _ref;
 
-  AuthNotifier(this._repository, this._ref) : super(AuthState());
+  AuthNotifier(this._repository, this._ref) : super(AuthState()) {
+    // Check for existing tokens on initialization
+    _checkExistingTokens();
+  }
+
+  /// Checks for existing tokens and validates them
+  Future<void> _checkExistingTokens() async {
+    final hasTokens = await TokenStorageService.hasTokens();
+    if (!hasTokens) {
+      state = AuthState(isAuthenticated: false);
+      return;
+    }
+
+    // Validate and refresh tokens if needed
+    final isValid = await _repository.validateAndRefreshTokens();
+    if (isValid) {
+      // Restore user ID from token
+      final userId = await TokenStorageService.getUserId();
+      if (userId != null) {
+        final db = _ref.read(databaseServiceProvider);
+        db.setCurrentUserId(userId);
+        state = state.copyWith(isAuthenticated: true);
+        // Force refresh user profile
+        _ref.invalidate(userProfileProvider);
+      }
+    } else {
+      state = AuthState(isAuthenticated: false);
+    }
+  }
 
   Future<void> login(String username, String password) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
-      final success = await _repository.login(username, password);
-      if (success) {
+      final tokens = await _repository.login(username, password);
+      if (tokens != null) {
         state = state.copyWith(isAuthenticated: true, isLoading: false);
         // Force refresh user profile
         _ref.invalidate(userProfileProvider);
@@ -52,8 +81,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> register(String username, String password) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
-      final success = await _repository.register(username, password);
-      if (success) {
+      final tokens = await _repository.register(username, password);
+      if (tokens != null) {
         // Auto login after register
         state = state.copyWith(isAuthenticated: true, isLoading: false);
         // Force refresh user profile
@@ -74,11 +103,19 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  void logout() {
+  /// Refreshes the access token
+  Future<bool> refreshToken() async {
+    try {
+      final tokens = await _repository.refreshAccessToken();
+      return tokens != null;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  Future<void> logout() async {
+    await _repository.logout();
     state = AuthState(isAuthenticated: false);
-    // Clear current user from database service
-    final db = _ref.read(databaseServiceProvider);
-    db.clearCurrentUser();
   }
 }
 
