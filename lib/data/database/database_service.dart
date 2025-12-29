@@ -59,7 +59,7 @@ class DatabaseService {
     if (_connection != null && _connection!.isOpen) {
       return; // Already connected
     }
-    
+
     // Force close existing if not null but closed/broken to clear state
     if (_connection != null) {
       try {
@@ -67,13 +67,16 @@ class DatabaseService {
       } catch (_) {}
       _connection = null;
     }
-    
-      // Try to connect with timeout
+
+    // Try to connect with the timeout
     try {
       await connect().timeout(
         const Duration(seconds: 5),
         onTimeout: () {
-          throw TimeoutException('Database connection timeout', const Duration(seconds: 5));
+          throw TimeoutException(
+            'Database connection timeout',
+            const Duration(seconds: 5),
+          );
         },
       );
     } on TimeoutException catch (e) {
@@ -103,7 +106,7 @@ class DatabaseService {
           token_revoked_at TIMESTAMP
         );
       """);
-      
+
       // Add columns if they don't exist (for existing databases)
       try {
         await _connection!.execute("""
@@ -113,7 +116,7 @@ class DatabaseService {
       } catch (e) {
         // Column might already exist, ignore
       }
-      
+
       try {
         await _connection!.execute("""
           ALTER TABLE users 
@@ -122,7 +125,7 @@ class DatabaseService {
       } catch (e) {
         // Column might already exist, ignore
       }
-      
+
       print('Users table ready');
     } catch (e) {
       print('Error creating users table: $e');
@@ -485,7 +488,10 @@ class DatabaseService {
   }
 
   /// Stores refresh token hash for a user
-  Future<void> storeRefreshTokenHash(int userId, String refreshTokenHash) async {
+  Future<void> storeRefreshTokenHash(
+    int userId,
+    String refreshTokenHash,
+  ) async {
     await _ensureConnection();
     if (_connection == null) return;
 
@@ -494,10 +500,7 @@ class DatabaseService {
         Sql.named(
           'UPDATE users SET refresh_token_hash = @hash, token_revoked_at = NULL WHERE user_id = @id',
         ),
-        parameters: {
-          'id': userId,
-          'hash': refreshTokenHash,
-        },
+        parameters: {'id': userId, 'hash': refreshTokenHash},
       );
     } catch (e) {
       print('Error storing refresh token hash: $e');
@@ -559,10 +562,7 @@ class DatabaseService {
         Sql.named(
           'UPDATE users SET token_revoked_at = @now, refresh_token_hash = NULL WHERE user_id = @id',
         ),
-        parameters: {
-          'id': userId,
-          'now': DateTime.now(),
-        },
+        parameters: {'id': userId, 'now': DateTime.now()},
       );
     } catch (e) {
       print('Error revoking tokens: $e');
