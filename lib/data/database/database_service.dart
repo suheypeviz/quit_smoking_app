@@ -45,7 +45,9 @@ class DatabaseService {
       }
     } catch (e) {
       print('Error connecting to database: $e');
+      print('Make sure PostgreSQL is running on $hostname:5432');
       _connection = null; // Ensure we can retry
+      rethrow; // Re-throw so callers know connection failed
     } finally {
       _linking = null;
     }
@@ -404,5 +406,11 @@ class DatabaseService {
 
   Future<void> close() async {
     await _connection?.close();
+    _connection = null;
+    _currentUserId = null;
+  }
+
+  void clearCurrentUser() {
+    _currentUserId = null;
   }
 }

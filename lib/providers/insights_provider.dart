@@ -20,3 +20,8 @@ final categoriesProvider = FutureProvider<List<InsightCategory>>((ref) async {
 
 final selectedCategoryProvider = StateProvider<String>((ref) => "all");
 
+final featuredInsightProvider = FutureProvider.family<HealthInsight?, DateTime>((ref, date) async {
+  final repo = ref.read(insightsRepositoryProvider);
+  return await repo.getFeaturedInsight(date);
+});
+

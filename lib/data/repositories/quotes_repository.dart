@@ -1,3 +1,4 @@
+import 'dart:math';
 import '../database/database_service.dart';
 import '../../domain/models/quote.dart';
 
@@ -13,7 +14,10 @@ class QuotesRepository {
   Future<Quote?> getQuoteOfTheDay(DateTime date) async {
     final quotes = await getQuotes();
     if (quotes.isEmpty) return null;
+    
+    // Use date as seed for random selection (same quote per day)
     final days = date.toUtc().millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
-    return quotes[days % quotes.length];
+    final random = Random(days);
+    return quotes[random.nextInt(quotes.length)];
   }
 }

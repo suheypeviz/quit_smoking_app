@@ -16,6 +16,7 @@ class InsightsScreen extends ConsumerWidget {
     final insightsAsync = ref.watch(insightsProvider);
     final categoriesAsync = ref.watch(categoriesProvider);
     final selectedCategory = ref.watch(selectedCategoryProvider);
+    final featuredInsightAsync = ref.watch(featuredInsightProvider(DateTime.now()));
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundLight,
@@ -56,68 +57,72 @@ class InsightsScreen extends ConsumerWidget {
             Expanded(
               child: insightsAsync.when(
                 data: (all) => categoriesAsync.when(
-                  data: (categories) {
-                    final filtered = selectedCategory == "all"
-                        ? all
-                        : all.where((i) => i.categoryIds.contains(selectedCategory)).toList();
+                  data: (categories) => featuredInsightAsync.when(
+                    data: (featuredInsight) {
+                      final filtered = selectedCategory == "all"
+                          ? all
+                          : all.where((i) => i.categoryIds.contains(selectedCategory)).toList();
 
-                    // Filter out "all" if it exists, then add it at the beginning
-                    final filteredCategories = categories.where((c) => c.id != "all").toList();
-                    final allCategories = [
-                      InsightCategory(id: "all", label: "All", iconKey: "grid_view"),
-                      ...filteredCategories,
-                    ];
+                      // Filter out "all" if it exists, then add it at the beginning
+                      final filteredCategories = categories.where((c) => c.id != "all").toList();
+                      final allCategories = [
+                        InsightCategory(id: "all", label: "All", iconKey: "grid_view"),
+                        ...filteredCategories,
+                      ];
 
-                    return ListView(
-                      padding: EdgeInsets.zero,
-                      children: [
-                        // Hero Card (Daily Highlight)
-                        if (all.isNotEmpty) _buildHeroCard(context, all.first),
+                      return ListView(
+                        padding: EdgeInsets.zero,
+                        children: [
+                          // Hero Card (Daily Highlight) - Random per day
+                          if (featuredInsight != null) _buildHeroCard(context, featuredInsight),
 
-                        // Category Filter Chips
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: allCategories.map((category) {
-                                final active = selectedCategory == category.id;
-                                final icon = IconMapper.fromKey(category.iconKey);
-                                return Padding(
-                                  padding: const EdgeInsets.only(right: 12),
-                                  child: _buildCategoryChip(
-                                    context,
-                                    ref,
-                                    label: category.label,
-                                    icon: icon,
-                                    isActive: active,
-                                    categoryId: category.id,
-                                  ),
-                                );
+                          // Category Filter Chips
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: allCategories.map((category) {
+                                  final active = selectedCategory == category.id;
+                                  final icon = IconMapper.fromKey(category.iconKey);
+                                  return Padding(
+                                    padding: const EdgeInsets.only(right: 12),
+                                    child: _buildCategoryChip(
+                                      context,
+                                      ref,
+                                      label: category.label,
+                                      icon: icon,
+                                      isActive: active,
+                                      categoryId: category.id,
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                            ),
+                          ),
+
+                          // Insights List
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Column(
+                              children: filtered.map((insight) {
+                                return _buildInsightItem(context, insight, categories);
                               }).toList(),
                             ),
                           ),
-                        ),
 
-                        // Insights List
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Column(
-                            children: filtered.map((insight) {
-                              return _buildInsightItem(context, insight, categories);
-                            }).toList(),
-                          ),
-                        ),
-
-                        const SizedBox(height: 100), // Space for bottom nav
-                      ],
-                    );
-                  },
+                          const SizedBox(height: 100), // Space for bottom nav
+                        ],
+                      );
+                    },
+                    loading: () => const Center(child: CircularProgressIndicator()),
+                    error: (err, stack) => Center(child: Text('Error loading featured insight: $err')),
+                  ),
                   loading: () => const Center(child: CircularProgressIndicator()),
-                  error: (err, stack) => Center(child: Text('Error: $err')),
+                  error: (err, stack) => Center(child: Text('Error loading categories: $err')),
                 ),
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, stack) => Center(child: Text('Error: $err')),
+                error: (err, stack) => Center(child: Text('Error loading insights: $err')),
               ),
             ),
           ],

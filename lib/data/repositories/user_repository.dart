@@ -11,22 +11,12 @@ class UserRepository {
   Future<UserProfile> loadProfile() async {
     final data = await _db.getUser();
     if (data == null) {
-      // Return default profile
-      return UserProfile(
-        quitDateTime: null,
-        cigarettesPerDay: 0,
-        financialTracking: FinancialTracking(
-          frequency: SpendFrequency.daily,
-          amount: 0,
-          currencyCode: "USD",
-        ),
-        name: 'Alex',
-      );
+      throw Exception('No user logged in. Please log in to continue.');
     }
 
     final financialJson = data['financialTrackingJson'] as String?;
     FinancialTracking financial;
-    if (financialJson != null && financialJson.isNotEmpty) {
+    if (financialJson != null && financialJson.isNotEmpty && financialJson != '{}') {
       financial = FinancialTracking.fromJson(jsonDecode(financialJson));
     } else {
       financial = FinancialTracking(
@@ -36,11 +26,16 @@ class UserRepository {
       );
     }
 
+    final userName = data['userName'] as String?;
+    if (userName == null || userName.isEmpty) {
+      throw Exception('User data is invalid. Please log in again.');
+    }
+
     return UserProfile(
       quitDateTime: data['quitDate'] as DateTime?,
       cigarettesPerDay: data['cigarettesPerDay'] as int? ?? 0,
       financialTracking: financial,
-      name: data['userName'] as String? ?? 'Alex',
+      name: userName,
     );
   }
 

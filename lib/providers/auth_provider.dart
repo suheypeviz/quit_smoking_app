@@ -1,17 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/repositories/user_repository.dart';
-import '../data/database/database_service.dart';
 import 'user_profile_provider.dart';
-
-// Provide the UserRepository (singleton-ish)
-final databaseServiceProvider = Provider<DatabaseService>((ref) {
-  return DatabaseService();
-});
-
-final userRepositoryProvider = Provider<UserRepository>((ref) {
-  final db = ref.watch(databaseServiceProvider);
-  return UserRepository(db);
-});
 
 // Authentication State
 class AuthState {
@@ -87,7 +76,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   void logout() {
     state = AuthState(isAuthenticated: false);
-    // Optional: clear any other state if needed
+    // Clear current user from database service
+    final db = _ref.read(databaseServiceProvider);
+    db.clearCurrentUser();
   }
 }
 

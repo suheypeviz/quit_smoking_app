@@ -6,9 +6,13 @@ import '../domain/models/financial_tracking.dart';
 
 final databaseServiceProvider = Provider<DatabaseService>((ref) {
   final db = DatabaseService();
-  // Connection is handled automatically on first request, 
-  // but we can trigger it here explicitly to start early.
-  db.connect();
+  // Connection is handled automatically on first request via _ensureConnection(),
+  // but we can trigger it here explicitly to start early (fire and forget).
+  // If connection fails, it will be retried on first database operation.
+  db.connect().catchError((e) {
+    print('Initial database connection attempt failed: $e');
+    print('Connection will be retried on first database operation');
+  });
   ref.onDispose(() => db.close());
   return db;
 });

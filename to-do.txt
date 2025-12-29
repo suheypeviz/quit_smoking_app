@@ -3,9 +3,6 @@ docker exec -it my_postgres_container psql -U postgres
 
 AUTH (register/login) module
 
-remove pencil icon and edit logic
-
-
 dark mode button not working
 
 random daily quote and featured health insight
