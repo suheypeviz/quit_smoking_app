@@ -5,3 +5,5 @@ CREATE TABLE users (
 );
 
 ALTER TABLE users ADD COLUMN password_hash VARCHAR(255);
+ALTER TABLE users ADD COLUMN refresh_token_hash VARCHAR(255);
+ALTER TABLE users ADD COLUMN token_revoked_at TIMESTAMP;
