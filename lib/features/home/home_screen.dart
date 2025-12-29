@@ -67,7 +67,12 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildContent(BuildContext context, WidgetRef ref, UserProfile profile, Quote? quote) {
+  Widget _buildContent(
+    BuildContext context,
+    WidgetRef ref,
+    UserProfile profile,
+    Quote? quote,
+  ) {
     final quit = profile.quitDateTime;
     final now = DateTime.now();
     final smokeFree = (quit == null) ? Duration.zero : now.difference(quit);
@@ -83,7 +88,11 @@ class HomeScreen extends ConsumerWidget {
         : MoneyUtils.spendPerDay(fin: fin, cigarettesPerDay: cigs);
     final totalSaved = (quit == null)
         ? 0.0
-        : MoneyUtils.totalSaved(quitDateTime: quit, now: now, spendPerDay: spendPerDay);
+        : MoneyUtils.totalSaved(
+            quitDateTime: quit!,
+            now: now,
+            spendPerDay: spendPerDay,
+          );
 
     // Recovery progress using real engine
     final oxygenProgress = RecoveryEngine.metricProgress(
@@ -115,19 +124,25 @@ class HomeScreen extends ConsumerWidget {
 
     final nextOxygen = oxygenTimeline.isNotEmpty
         ? oxygenTimeline.firstWhere(
-            (m) => m.status == MilestoneStatus.current || m.status == MilestoneStatus.upcoming,
+            (m) =>
+                m.status == MilestoneStatus.current ||
+                m.status == MilestoneStatus.upcoming,
             orElse: () => oxygenTimeline.last,
           )
         : null;
     final nextNicotine = nicotineTimeline.isNotEmpty
         ? nicotineTimeline.firstWhere(
-            (m) => m.status == MilestoneStatus.current || m.status == MilestoneStatus.upcoming,
+            (m) =>
+                m.status == MilestoneStatus.current ||
+                m.status == MilestoneStatus.upcoming,
             orElse: () => nicotineTimeline.last,
           )
         : null;
     final nextTasteSmell = tasteSmellTimeline.isNotEmpty
         ? tasteSmellTimeline.firstWhere(
-            (m) => m.status == MilestoneStatus.current || m.status == MilestoneStatus.upcoming,
+            (m) =>
+                m.status == MilestoneStatus.current ||
+                m.status == MilestoneStatus.upcoming,
             orElse: () => tasteSmellTimeline.last,
           )
         : null;
@@ -151,16 +166,17 @@ class HomeScreen extends ConsumerWidget {
                     Text(
                       '${_getGreeting()},',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Colors.grey.shade600,
-                            fontSize: 14,
-                          ),
+                        color: Colors.grey.shade600,
+                        fontSize: 14,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Row(
                       children: [
                         Text(
                           profile.name,
-                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 20,
                               ),
@@ -171,7 +187,8 @@ class HomeScreen extends ConsumerWidget {
                           color: Colors.grey.shade600,
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
-                          onPressed: () => _showEditNameDialog(context, ref, profile.name),
+                          onPressed: () =>
+                              _showEditNameDialog(context, ref, profile.name),
                         ),
                       ],
                     ),
@@ -204,7 +221,9 @@ class HomeScreen extends ConsumerWidget {
                   context,
                   title: 'Money Saved',
                   value: '\$${totalSaved.toStringAsFixed(0)}',
-                  sub: fin == null ? 'Set in Financial' : '+ \$${spendPerDay.toStringAsFixed(0)}/day',
+                  sub: fin == null
+                      ? 'Set in Financial'
+                      : '+ \$${spendPerDay.toStringAsFixed(0)}/day',
                   progress: moneyProgress,
                   color: const Color(0xFF10B981),
                   showTrend: fin != null,
@@ -220,11 +239,29 @@ class HomeScreen extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
           child: Row(
             children: [
-              Expanded(child: _timeCard(context, hours.toString().padLeft(2, '0'), 'Hours')),
+              Expanded(
+                child: _timeCard(
+                  context,
+                  hours.toString().padLeft(2, '0'),
+                  'Hours',
+                ),
+              ),
               const SizedBox(width: 12),
-              Expanded(child: _timeCard(context, minutes.toString().padLeft(2, '0'), 'Mins')),
+              Expanded(
+                child: _timeCard(
+                  context,
+                  minutes.toString().padLeft(2, '0'),
+                  'Mins',
+                ),
+              ),
               const SizedBox(width: 12),
-              Expanded(child: _timeCard(context, seconds.toString().padLeft(2, '0'), 'Secs')),
+              Expanded(
+                child: _timeCard(
+                  context,
+                  seconds.toString().padLeft(2, '0'),
+                  'Secs',
+                ),
+              ),
             ],
           ),
         ),
@@ -253,8 +290,8 @@ class HomeScreen extends ConsumerWidget {
                   Text(
                     'Health Recovery',
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   TextButton(
                     onPressed: () {},
@@ -312,9 +349,9 @@ class HomeScreen extends ConsumerWidget {
             children: [
               Text(
                 'Sleep Insights',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
               _sleepInsightCard(context),
@@ -337,7 +374,7 @@ class HomeScreen extends ConsumerWidget {
         border: Border.all(color: Colors.grey.shade200),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withAlpha(13),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -369,7 +406,7 @@ class HomeScreen extends ConsumerWidget {
         border: Border.all(color: Colors.grey.shade100),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withAlpha(13),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -396,22 +433,29 @@ class HomeScreen extends ConsumerWidget {
                   Text(
                     value,
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 28,
-                        ),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 28,
+                    ),
                   ),
                   if (showTrend)
                     Container(
                       margin: const EdgeInsets.only(top: 4),
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF10B981).withOpacity(0.1),
+                        color: const Color(0xFF10B981).withAlpha(25),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.trending_up, size: 10, color: const Color(0xFF10B981)),
+                          Icon(
+                            Icons.trending_up,
+                            size: 10,
+                            color: const Color(0xFF10B981),
+                          ),
                           const SizedBox(width: 2),
                           Text(
                             '+ \$${trendValue.toStringAsFixed(0)}',
@@ -442,9 +486,9 @@ class HomeScreen extends ConsumerWidget {
           Text(
             title,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade600,
-                ),
+              fontWeight: FontWeight.w600,
+              color: Colors.grey.shade600,
+            ),
           ),
         ],
       ),
@@ -460,7 +504,7 @@ class HomeScreen extends ConsumerWidget {
         border: Border.all(color: Colors.grey.shade100),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withAlpha(13),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -471,9 +515,9 @@ class HomeScreen extends ConsumerWidget {
           Text(
             value,
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 20,
-                ),
+              fontWeight: FontWeight.bold,
+              fontSize: 20,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
@@ -497,16 +541,13 @@ class HomeScreen extends ConsumerWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Colors.green.shade50,
-            Colors.white,
-          ],
+          colors: [Colors.green.shade50, Colors.white],
         ),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.green.shade100),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withAlpha(13),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -520,7 +561,7 @@ class HomeScreen extends ConsumerWidget {
             child: Icon(
               Icons.format_quote,
               size: 80,
-              color: Colors.green.shade100.withOpacity(0.5),
+              color: Colors.green.shade100.withAlpha(128),
             ),
           ),
           Column(
@@ -539,11 +580,11 @@ class HomeScreen extends ConsumerWidget {
               Text(
                 q == null ? 'Stay strong on your journey!' : '"${q.text}"',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w500,
-                      fontStyle: FontStyle.italic,
-                      height: 1.5,
-                    ),
+                  fontSize: 18,
+                  fontWeight: FontWeight.w500,
+                  fontStyle: FontStyle.italic,
+                  height: 1.5,
+                ),
               ),
               const SizedBox(height: 8),
               Text(
@@ -574,7 +615,9 @@ class HomeScreen extends ConsumerWidget {
         metric: metric,
       );
       totalMilestones += timeline.length;
-      completedMilestones += timeline.where((m) => m.status == MilestoneStatus.completed).length;
+      completedMilestones += timeline
+          .where((m) => m.status == MilestoneStatus.completed)
+          .length;
     }
 
     final recoveryPercentage = totalMilestones > 0
@@ -585,7 +628,10 @@ class HomeScreen extends ConsumerWidget {
         : 0.0;
 
     // Calculate change (simplified - could be improved with previous state)
-    final previousPercentage = (recoveryProgress * 0.88).clamp(0.0, 100.0); // Simulate previous state
+    final previousPercentage = (recoveryProgress * 0.88).clamp(
+      0.0,
+      100.0,
+    ); // Simulate previous state
     final change = recoveryPercentage - previousPercentage;
 
     return Container(
@@ -596,7 +642,7 @@ class HomeScreen extends ConsumerWidget {
         border: Border.all(color: Colors.grey.shade100),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withAlpha(13),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -614,8 +660,8 @@ class HomeScreen extends ConsumerWidget {
                   Text(
                     'Recovery Progress',
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -630,7 +676,10 @@ class HomeScreen extends ConsumerWidget {
               ),
               if (change > 0)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.green.shade50,
                     borderRadius: BorderRadius.circular(8),
@@ -639,7 +688,11 @@ class HomeScreen extends ConsumerWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.trending_up, size: 16, color: AppTheme.primaryDark),
+                      Icon(
+                        Icons.trending_up,
+                        size: 16,
+                        color: AppTheme.primaryDark,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         '+${change.toStringAsFixed(0)}%',
@@ -664,7 +717,9 @@ class HomeScreen extends ConsumerWidget {
                   width: 160,
                   height: 160,
                   child: CustomPaint(
-                    painter: _RecoveryProgressPainter(progress: recoveryProgress),
+                    painter: _RecoveryProgressPainter(
+                      progress: recoveryProgress,
+                    ),
                   ),
                 ),
                 Column(
@@ -672,10 +727,8 @@ class HomeScreen extends ConsumerWidget {
                   children: [
                     Text(
                       '${recoveryPercentage.toStringAsFixed(0)}%',
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 36,
-                          ),
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.bold, fontSize: 36),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -726,7 +779,7 @@ class HomeScreen extends ConsumerWidget {
         border: Border.all(color: Colors.grey.shade100),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withAlpha(13),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -738,7 +791,7 @@ class HomeScreen extends ConsumerWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: iconColor.withOpacity(0.1),
+              color: iconColor.withAlpha(25),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: iconColor, size: 24),
@@ -754,16 +807,18 @@ class HomeScreen extends ConsumerWidget {
                     Text(
                       title,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14,
-                          ),
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
                     ),
                     Text(
                       value,
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: progress >= 1.0 ? AppTheme.primaryDark : Colors.grey.shade600,
+                        color: progress >= 1.0
+                            ? AppTheme.primaryDark
+                            : Colors.grey.shade600,
                       ),
                     ),
                   ],
@@ -778,7 +833,8 @@ class HomeScreen extends ConsumerWidget {
                     valueColor: AlwaysStoppedAnimation<Color>(progressColor),
                   ),
                 ),
-                if (nextMilestone != null && nextMilestone.status == MilestoneStatus.upcoming)
+                if (nextMilestone != null &&
+                    nextMilestone.status == MilestoneStatus.upcoming)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
@@ -837,8 +893,8 @@ class HomeScreen extends ConsumerWidget {
                 Text(
                   'Better Rest',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 RichText(
@@ -849,7 +905,9 @@ class HomeScreen extends ConsumerWidget {
                       height: 1.5,
                     ),
                     children: [
-                      const TextSpan(text: 'Your resting heart rate dropped by '),
+                      const TextSpan(
+                        text: 'Your resting heart rate dropped by ',
+                      ),
                       TextSpan(
                         text: '5bpm',
                         style: TextStyle(
@@ -857,7 +915,10 @@ class HomeScreen extends ConsumerWidget {
                           color: Colors.grey.shade900,
                         ),
                       ),
-                      const TextSpan(text: ' since quitting, improving your deep sleep phases.'),
+                      const TextSpan(
+                        text:
+                            ' since quitting, improving your deep sleep phases.',
+                      ),
                     ],
                   ),
                 ),
@@ -871,9 +932,13 @@ class HomeScreen extends ConsumerWidget {
 
   static double _clamp01(double v) => v.clamp(0.0, 1.0);
 
-  Future<void> _showEditNameDialog(BuildContext context, WidgetRef ref, String currentName) async {
+  Future<void> _showEditNameDialog(
+    BuildContext context,
+    WidgetRef ref,
+    String currentName,
+  ) async {
     final nameController = TextEditingController(text: currentName);
-    
+
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(

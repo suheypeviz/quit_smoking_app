@@ -1,24 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../features/auth/login_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/insights/insights_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/settings/financial_tracking_screen.dart';
 import '../providers/navigation_provider.dart';
+import '../providers/auth_provider.dart';
 import 'theme.dart';
 
-class MyApp extends StatelessWidget {
+class MyApp extends ConsumerWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final authState = ref.watch(authProvider);
+
     return MaterialApp(
       title: 'Smoke-Free Health',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.light,
-      home: const MainShell(),
+      home: authState.isAuthenticated ? const MainShell() : const LoginScreen(),
     );
   }
 }
@@ -45,7 +49,7 @@ class MainShell extends ConsumerWidget {
       body: pages[currentIndex],
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.9),
+          color: Colors.white.withAlpha(230),
           border: Border(
             top: BorderSide(color: Colors.grey.shade200, width: 1),
           ),
@@ -68,7 +72,13 @@ class MainShell extends ConsumerWidget {
     );
   }
 
-  Widget _buildNavItem(BuildContext context, WidgetRef ref, IconData icon, String label, int index) {
+  Widget _buildNavItem(
+    BuildContext context,
+    WidgetRef ref,
+    IconData icon,
+    String label,
+    int index,
+  ) {
     final isSelected = ref.watch(bottomNavIndexProvider) == index;
     return GestureDetector(
       onTap: () => ref.read(bottomNavIndexProvider.notifier).state = index,

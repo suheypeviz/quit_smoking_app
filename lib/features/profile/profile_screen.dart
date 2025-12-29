@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/user_profile_provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../app/theme.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -44,16 +45,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               Card(
                 elevation: 0,
                 child: ListTile(
-                  title: Text(profile.quitDateTime == null
-                      ? "Not set"
-                      : "${profile.quitDateTime!.day}/${profile.quitDateTime!.month}/${profile.quitDateTime!.year}"),
+                  title: Text(
+                    profile.quitDateTime == null
+                        ? "Not set"
+                        : "${profile.quitDateTime!.day}/${profile.quitDateTime!.month}/${profile.quitDateTime!.year}",
+                  ),
                   trailing: const Icon(Icons.calendar_today),
-                  onTap: () => _pickQuitDate(context, ref, profile.quitDateTime),
+                  onTap: () =>
+                      _pickQuitDate(context, ref, profile.quitDateTime),
                 ),
               ),
 
               const SizedBox(height: 16),
-              Text("Cigarettes per Day", style: Theme.of(context).textTheme.labelLarge),
+              Text(
+                "Cigarettes per Day",
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
               const SizedBox(height: 10),
               TextField(
                 controller: cigsCtrl,
@@ -67,6 +74,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               const SizedBox(height: 24),
               ElevatedButton(
                 onPressed: saving ? null : () => _save(context, ref),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primary,
+                  foregroundColor: AppTheme.backgroundDark,
+                ),
                 child: saving
                     ? const SizedBox(
                         width: 20,
@@ -74,6 +85,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Text("Save"),
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: () {
+                  ref.read(authProvider.notifier).logout();
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red.shade50,
+                  foregroundColor: Colors.red,
+                  elevation: 0,
+                ),
+                child: const Text("Logout"),
               ),
             ],
           ),
@@ -84,7 +107,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  Future<void> _pickQuitDate(BuildContext context, WidgetRef ref, DateTime? currentDate) async {
+  Future<void> _pickQuitDate(
+    BuildContext context,
+    WidgetRef ref,
+    DateTime? currentDate,
+  ) async {
     final now = DateTime.now();
     final initial = currentDate ?? now;
     final d = await showDatePicker(
@@ -104,10 +131,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     setState(() => saving = true);
 
     final cigs = int.tryParse(cigsCtrl.text) ?? 0;
-    await ref.read(userProfileProvider.notifier).updateCigarettesPerDay(cigs.clamp(0, 200));
+    await ref
+        .read(userProfileProvider.notifier)
+        .updateCigarettesPerDay(cigs.clamp(0, 200));
 
     if (!mounted) return;
     setState(() => saving = false);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Saved")));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text("Saved")));
   }
 }

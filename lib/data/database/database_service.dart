@@ -65,6 +65,7 @@ class DatabaseService {
         CREATE TABLE IF NOT EXISTS users (
           user_id SERIAL PRIMARY KEY,
           user_name VARCHAR(100) NOT NULL,
+          password_hash VARCHAR(255),
           quit_date TIMESTAMP,
           cigarettes_per_day INTEGER DEFAULT 0,
           financial_tracking_json TEXT
@@ -240,6 +241,7 @@ class DatabaseService {
     required DateTime? quitDate,
     required int cigarettesPerDay,
     required String financialTrackingJson,
+    String? passwordHash,
   }) async {
     await _ensureConnection();
     if (_connection == null) return;
@@ -251,12 +253,13 @@ class DatabaseService {
       if (checkResult.isEmpty) {
         // Insert
         await _connection!.execute(
-          Sql.named('INSERT INTO users (user_name, quit_date, cigarettes_per_day, financial_tracking_json) VALUES (@name, @quitDate, @cigs, @financial)'),
+          Sql.named('INSERT INTO users (user_name, password_hash, quit_date, cigarettes_per_day, financial_tracking_json) VALUES (@name, @pass, @quitDate, @cigs, @financial)'),
           parameters: {
             'name': name,
             'quitDate': quitDate,
             'cigs': cigarettesPerDay,
             'financial': financialTrackingJson,
+            'pass': passwordHash,
           },
         );
       } else {
@@ -275,6 +278,33 @@ class DatabaseService {
       }
     } catch (e) {
       print('Error saving user: $e');
+      rethrow;
+    }
+  }
+
+  Future<void> registerUser({
+    required String name,
+    required String passwordHash,
+    DateTime? quitDate,
+    int cigarettesPerDay = 0,
+    String financialTrackingJson = '{}',
+  }) async {
+    await _ensureConnection();
+    if (_connection == null) return;
+
+    try {
+      await _connection!.execute(
+        Sql.named('INSERT INTO users (user_name, password_hash, quit_date, cigarettes_per_day, financial_tracking_json) VALUES (@name, @pass, @quitDate, @cigs, @financial)'),
+        parameters: {
+          'name': name,
+          'pass': passwordHash,
+          'quitDate': quitDate,
+          'cigs': cigarettesPerDay,
+          'financial': financialTrackingJson,
+        },
+      );
+    } catch (e) {
+      print('Error registering user: $e');
       rethrow;
     }
   }
@@ -298,6 +328,50 @@ class DatabaseService {
     } catch (e) {
       print('Error getting user: $e');
       return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> login(String username, String passwordHash) async {
+    await _ensureConnection();
+    if (_connection == null) return null;
+
+    try {
+      final result = await _connection!.execute(
+        Sql.named('SELECT user_name, quit_date, cigarettes_per_day, financial_tracking_json FROM users WHERE user_name = @name AND password_hash = @hash LIMIT 1'),
+        parameters: {
+          'name': username,
+          'hash': passwordHash,
+        },
+      );
+      
+      if (result.isEmpty) return null;
+
+      final row = result.first;
+      return {
+        'userName': row[0] as String,
+        'quitDate': row[1] as DateTime?,
+        'cigarettesPerDay': row[2] as int,
+        'financialTrackingJson': row[3] as String?,
+      };
+    } catch (e) {
+      print('Error logging in: $e');
+      return null;
+    }
+  }
+
+  Future<bool> checkUserExists(String username) async {
+    await _ensureConnection();
+    if (_connection == null) return false;
+
+    try {
+      final result = await _connection!.execute(
+        Sql.named('SELECT 1 FROM users WHERE user_name = @name LIMIT 1'),
+        parameters: {'name': username},
+      );
+      return result.isNotEmpty;
+    } catch (e) {
+      print('Error checking user existence: $e');
+      return false;
     }
   }
 
