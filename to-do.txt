@@ -1,6 +1,7 @@
 docker run -d --name my_postgres_container -e POSTGRES_PASSWORD=mysecretpassword -p 5432:5432 postgres
 docker exec -it my_postgres_container psql -U postgres
 
+AUTH (register/login) module
 
 dark mode button not working
 
