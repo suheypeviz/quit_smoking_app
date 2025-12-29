@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:crypto/crypto.dart';
@@ -55,15 +56,34 @@ class DatabaseService {
   }
 
   Future<void> _ensureConnection() async {
-    if (_connection == null || !_connection!.isOpen) {
-      // Force close existing if not null but closed/broken to clear state
-      if (_connection != null) {
-        try {
-          await _connection!.close();
-        } catch (_) {}
-        _connection = null;
-      }
-      await connect();
+    if (_connection != null && _connection!.isOpen) {
+      return; // Already connected
+    }
+    
+    // Force close existing if not null but closed/broken to clear state
+    if (_connection != null) {
+      try {
+        await _connection!.close();
+      } catch (_) {}
+      _connection = null;
+    }
+    
+      // Try to connect with timeout
+    try {
+      await connect().timeout(
+        const Duration(seconds: 5),
+        onTimeout: () {
+          throw TimeoutException('Database connection timeout', const Duration(seconds: 5));
+        },
+      );
+    } on TimeoutException catch (e) {
+      print('Failed to ensure database connection (timeout): $e');
+      _connection = null;
+      rethrow;
+    } catch (e) {
+      print('Failed to ensure database connection: $e');
+      _connection = null;
+      rethrow;
     }
   }
 
@@ -239,37 +259,54 @@ class DatabaseService {
   }
 
   Future<List<Map<String, dynamic>>> getInsightCategories() async {
-    await _ensureConnection();
-    if (_connection == null) return [];
-    final result = await _connection!.execute(
-      'SELECT category_id, label, icon_name FROM categories',
-    );
-    return result
-        .map((r) => {'id': r[0], 'label': r[1], 'icon': r[2]})
-        .toList();
+    try {
+      await _ensureConnection();
+      if (_connection == null || !_connection!.isOpen) return [];
+      final result = await _connection!.execute(
+        'SELECT category_id, label, icon_name FROM categories',
+      );
+      return result
+          .map((r) => {'id': r[0], 'label': r[1], 'icon': r[2]})
+          .toList();
+    } on TimeoutException {
+      print('Timeout getting insight categories');
+      return [];
+    } catch (e) {
+      print('Error getting insight categories: $e');
+      return [];
+    }
   }
 
   Future<List<Map<String, dynamic>>> getHealthInsights() async {
-    await _ensureConnection();
-    if (_connection == null) return [];
+    try {
+      await _ensureConnection();
+      if (_connection == null || !_connection!.isOpen) return [];
 
-    // Note: arrays and jsonb come back as specific types depending on driver
-    final result = await _connection!.execute(
-      'SELECT insight_id, title, subtitle, hero_image_key, category_ids, science, timeline, evidence_links FROM health_insights',
-    );
+      // Note: arrays and jsonb come back as specific types depending on driver
+      final result = await _connection!.execute(
+        'SELECT insight_id, title, subtitle, hero_image_key, category_ids, science, timeline, evidence_links FROM health_insights',
+      );
 
-    return result.map((r) {
-      return {
-        'id': r[0],
-        'title': r[1],
-        'subtitle': r[2],
-        'heroImageKey': r[3],
-        'categoryIds': r[4], // List<dynamic> or List<String>
-        'science': r[5],
-        'timeline': r[6], // Should be valid JSON object/list usually
-        'evidenceLinks': r[7],
-      };
-    }).toList();
+      return result.map((r) {
+        return {
+          'id': r[0],
+          'title': r[1],
+          'subtitle': r[2],
+          'heroImageKey': r[3],
+          'categoryIds': r[4], // List<dynamic> or List<String>
+          'science': r[5],
+          'timeline': r[6], // Should be valid JSON object/list usually
+          'evidenceLinks': r[7],
+        };
+      }).toList();
+    } on TimeoutException {
+      print('Timeout getting health insights');
+      return [];
+    } catch (e) {
+      print('Error getting health insights: $e');
+      // Return empty list instead of throwing to prevent UI from hanging
+      return [];
+    }
   }
 
   Future<List<Map<String, dynamic>>> getQuotes() async {

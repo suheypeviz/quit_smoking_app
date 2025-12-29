@@ -56,73 +56,159 @@ class InsightsScreen extends ConsumerWidget {
 
             Expanded(
               child: insightsAsync.when(
-                data: (all) => categoriesAsync.when(
-                  data: (categories) => featuredInsightAsync.when(
-                    data: (featuredInsight) {
-                      final filtered = selectedCategory == "all"
-                          ? all
-                          : all.where((i) => i.categoryIds.contains(selectedCategory)).toList();
-
-                      // Filter out "all" if it exists, then add it at the beginning
-                      final filteredCategories = categories.where((c) => c.id != "all").toList();
-                      final allCategories = [
-                        InsightCategory(id: "all", label: "All", iconKey: "grid_view"),
-                        ...filteredCategories,
-                      ];
-
-                      return ListView(
-                        padding: EdgeInsets.zero,
+                data: (all) {
+                  if (all.isEmpty) {
+                    return Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          // Hero Card (Daily Highlight) - Random per day
-                          if (featuredInsight != null) _buildHeroCard(context, featuredInsight),
+                          const Icon(Icons.insights_outlined, size: 64, color: Colors.grey),
+                          const SizedBox(height: 16),
+                          Text(
+                            'No insights available',
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  color: Colors.grey,
+                                ),
+                          ),
+                          const SizedBox(height: 8),
+                          ElevatedButton(
+                            onPressed: () {
+                              ref.invalidate(insightsProvider);
+                              ref.invalidate(categoriesProvider);
+                              ref.invalidate(featuredInsightProvider(DateTime.now()));
+                            },
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                  
+                  return categoriesAsync.when(
+                    data: (categories) => featuredInsightAsync.when(
+                      data: (featuredInsight) {
+                        final filtered = selectedCategory == "all"
+                            ? all
+                            : all.where((i) => i.categoryIds.contains(selectedCategory)).toList();
 
-                          // Category Filter Chips
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                            child: SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: allCategories.map((category) {
-                                  final active = selectedCategory == category.id;
-                                  final icon = IconMapper.fromKey(category.iconKey);
-                                  return Padding(
-                                    padding: const EdgeInsets.only(right: 12),
-                                    child: _buildCategoryChip(
-                                      context,
-                                      ref,
-                                      label: category.label,
-                                      icon: icon,
-                                      isActive: active,
-                                      categoryId: category.id,
-                                    ),
-                                  );
+                        // Filter out "all" if it exists, then add it at the beginning
+                        final filteredCategories = categories.where((c) => c.id != "all").toList();
+                        final allCategories = [
+                          InsightCategory(id: "all", label: "All", iconKey: "grid_view"),
+                          ...filteredCategories,
+                        ];
+
+                        return ListView(
+                          padding: EdgeInsets.zero,
+                          children: [
+                            // Hero Card (Daily Highlight) - Random per day
+                            if (featuredInsight != null) _buildHeroCard(context, featuredInsight),
+
+                            // Category Filter Chips
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  children: allCategories.map((category) {
+                                    final active = selectedCategory == category.id;
+                                    final icon = IconMapper.fromKey(category.iconKey);
+                                    return Padding(
+                                      padding: const EdgeInsets.only(right: 12),
+                                      child: _buildCategoryChip(
+                                        context,
+                                        ref,
+                                        label: category.label,
+                                        icon: icon,
+                                        isActive: active,
+                                        categoryId: category.id,
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                              ),
+                            ),
+
+                            // Insights List
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              child: Column(
+                                children: filtered.map((insight) {
+                                  return _buildInsightItem(context, insight, categories);
                                 }).toList(),
                               ),
                             ),
-                          ),
 
-                          // Insights List
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Column(
-                              children: filtered.map((insight) {
-                                return _buildInsightItem(context, insight, categories);
-                              }).toList(),
+                            const SizedBox(height: 100), // Space for bottom nav
+                          ],
+                        );
+                      },
+                      loading: () => const Center(child: CircularProgressIndicator()),
+                      error: (err, stack) => Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text('Error loading featured insight: $err'),
+                            const SizedBox(height: 16),
+                            ElevatedButton(
+                              onPressed: () {
+                                ref.invalidate(featuredInsightProvider(DateTime.now()));
+                              },
+                              child: const Text('Retry'),
                             ),
-                          ),
-
-                          const SizedBox(height: 100), // Space for bottom nav
-                        ],
-                      );
-                    },
+                          ],
+                        ),
+                      ),
+                    ),
                     loading: () => const Center(child: CircularProgressIndicator()),
-                    error: (err, stack) => Center(child: Text('Error loading featured insight: $err')),
-                  ),
-                  loading: () => const Center(child: CircularProgressIndicator()),
-                  error: (err, stack) => Center(child: Text('Error loading categories: $err')),
-                ),
+                    error: (err, stack) => Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text('Error loading categories: $err'),
+                          const SizedBox(height: 16),
+                          ElevatedButton(
+                            onPressed: () {
+                              ref.invalidate(categoriesProvider);
+                            },
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, stack) => Center(child: Text('Error loading insights: $err')),
+                error: (err, stack) => Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Error loading insights',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '$err',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Colors.grey,
+                            ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      ElevatedButton(
+                        onPressed: () {
+                          ref.invalidate(insightsProvider);
+                          ref.invalidate(categoriesProvider);
+                          ref.invalidate(featuredInsightProvider(DateTime.now()));
+                        },
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ],

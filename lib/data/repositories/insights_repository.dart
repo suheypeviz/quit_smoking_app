@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import '../database/database_service.dart';
@@ -9,38 +10,86 @@ class InsightsRepository {
   InsightsRepository(this._db);
 
   Future<List<HealthInsight>> getInsights() async {
-    final data = await _db.getHealthInsights();
-    return data.map((json) {
-      // Postgres might return JSONB as String or Object depending on driver/type text
-      // We ensure timeline and evidenceLinks are Lists
-      var timeline = json['timeline'];
-      if (timeline is String) {
-        timeline = jsonDecode(timeline);
+    try {
+      final data = await _db.getHealthInsights().timeout(
+        const Duration(seconds: 10),
+        onTimeout: () {
+          print('Timeout getting health insights from database');
+          return <Map<String, dynamic>>[];
+        },
+      );
+      if (data.isEmpty) {
+        print('Warning: No health insights found in database');
+        return [];
       }
       
-      var evidenceLinks = json['evidenceLinks'];
-      if (evidenceLinks is String) {
-        evidenceLinks = jsonDecode(evidenceLinks);
-      }
-      
-      // Handle array columns that might act similarly
-      var categoryIds = json['categoryIds'];
-      if (categoryIds is String) {
-         // This can happen if it didn't parse array properly
-         // But usually it returns List<dynamic>
-      }
+      return data.map((json) {
+        try {
+          // Postgres might return JSONB as String or Object depending on driver/type text
+          // We ensure timeline and evidenceLinks are Lists
+          var timeline = json['timeline'];
+          if (timeline is String) {
+            timeline = jsonDecode(timeline);
+          } else if (timeline == null) {
+            timeline = [];
+          }
+          
+          var evidenceLinks = json['evidenceLinks'];
+          if (evidenceLinks is String) {
+            evidenceLinks = jsonDecode(evidenceLinks);
+          } else if (evidenceLinks == null) {
+            evidenceLinks = [];
+          }
+          
+          // Handle array columns that might act similarly
+          var categoryIds = json['categoryIds'];
+          if (categoryIds == null) {
+            categoryIds = [];
+          } else if (categoryIds is String) {
+            // This can happen if it didn't parse array properly
+            // But usually it returns List<dynamic>
+            try {
+              categoryIds = jsonDecode(categoryIds);
+            } catch (e) {
+              categoryIds = [];
+            }
+          }
 
-      final modJson = Map<String, dynamic>.from(json);
-      modJson['timeline'] = timeline;
-      modJson['evidenceLinks'] = evidenceLinks;
+          final modJson = Map<String, dynamic>.from(json);
+          modJson['timeline'] = timeline ?? [];
+          modJson['evidenceLinks'] = evidenceLinks ?? [];
+          modJson['categoryIds'] = categoryIds ?? [];
 
-      return HealthInsight.fromJson(modJson);
-    }).toList();
+          return HealthInsight.fromJson(modJson);
+        } catch (e) {
+          print('Error parsing health insight: $e');
+          rethrow;
+        }
+      }).toList();
+    } catch (e) {
+      print('Error in getInsights: $e');
+      return [];
+    }
   }
 
   Future<List<InsightCategory>> getCategories() async {
-    final data = await _db.getInsightCategories();
-    return data.map((json) => InsightCategory.fromJson(json)).toList();
+    try {
+      final data = await _db.getInsightCategories().timeout(
+        const Duration(seconds: 10),
+        onTimeout: () {
+          print('Timeout getting categories from database');
+          return <Map<String, dynamic>>[];
+        },
+      );
+      if (data.isEmpty) {
+        print('Warning: No categories found in database');
+        return [];
+      }
+      return data.map((json) => InsightCategory.fromJson(json)).toList();
+    } catch (e) {
+      print('Error in getCategories: $e');
+      return [];
+    }
   }
 
   /// Get a random featured insight for the day (same insight per day)
