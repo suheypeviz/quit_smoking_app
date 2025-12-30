@@ -30,14 +30,16 @@ class InsightsRepository {
           var timeline = json['timeline'];
           if (timeline is String) {
             timeline = jsonDecode(timeline);
-          } else
+          } else {
             timeline ??= [];
+          }
 
           var evidenceLinks = json['evidenceLinks'];
           if (evidenceLinks is String) {
             evidenceLinks = jsonDecode(evidenceLinks);
-          } else
+          } else {
             evidenceLinks ??= [];
+          }
 
           // Handle array columns that might act similarly
           var categoryIds = json['categoryIds'];

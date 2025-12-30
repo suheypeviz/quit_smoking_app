@@ -27,9 +27,9 @@ class DatabaseService {
         Endpoint(
           host: hostname,
           port: 5432,
-          database: 'postgres', // Default DB name
-          username: 'postgres', // Default user
-          password: 'mysecretpassword', // The password you set in Docker
+          database: 'myappdb',
+          username: 'admin',
+          password: 'password123',
         ),
         settings: ConnectionSettings(
           sslMode: SslMode.disable, // Local connections usually don't use SSL
@@ -133,6 +133,46 @@ class DatabaseService {
         """);
       } catch (e) {
         // Column might already exist, ignore
+      }
+
+      try {
+        await _connection!.execute("""
+          ALTER TABLE users 
+          ADD COLUMN IF NOT EXISTS profile_picture_url VARCHAR(500);
+        """);
+      } catch (e) {
+        // Column might already exist, ignore
+      }
+
+      try {
+        await _connection!.execute("""
+          ALTER TABLE users 
+          ADD COLUMN IF NOT EXISTS cigarettes_per_day INTEGER DEFAULT 0;
+        """);
+      } catch (e) {
+        // Column might already exist, ignore
+      }
+
+      try {
+        await _connection!.execute("""
+          ALTER TABLE users 
+          ADD COLUMN IF NOT EXISTS financial_tracking_json TEXT;
+        """);
+      } catch (e) {
+        // Column might already exist, ignore
+      }
+
+      try {
+        // Attempt to convert quit_date to TIMESTAMP if it's DATE
+        // Note: This might fail if cast is complex, but for DATE to TIMESTAMP it should work.
+        // We use a safe ALTER that only runs if needed (hard to detect type easily in raw SQL without catalog queries).
+        // For simplicity, we'll try to ALTER types.
+        await _connection!.execute("""
+          ALTER TABLE users 
+          ALTER COLUMN quit_date TYPE TIMESTAMP USING quit_date::TIMESTAMP;
+        """);
+      } catch (e) {
+        // Might fail if already timestamp or incompatible, ignore for now
       }
 
       print('Users table ready');

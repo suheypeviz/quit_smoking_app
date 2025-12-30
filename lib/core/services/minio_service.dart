@@ -1,8 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:minio/minio.dart';
-import 'package:minio/models.dart'
-    as minio_models; // Alias to avoid conflicts if any
+// Alias to avoid conflicts if any
 
 class MinioService {
   late Minio minio;
