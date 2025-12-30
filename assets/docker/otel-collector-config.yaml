@@ -2,38 +2,41 @@ receivers:
   otlp:
     protocols:
       grpc:
-        endpoint: 0.0.0.0:4317
+        endpoint: "0.0.0.0:4317"
       http:
-        endpoint: 0.0.0.0:4318
+        endpoint: "0.0.0.0:4318"
 
 processors:
   batch:
 
-# [NEW] This generates metrics from your traces!
 connectors:
   spanmetrics:
     histogram:
-      explicit: [10ms, 100ms, 500ms, 1000ms, 5000ms] # Latency buckets
+      explicit:
+        buckets: [10ms, 100ms, 500ms, 1000ms, 5000ms]
     dimensions:
       - name: http.method
-      - name: service.name
+      # REMOVED: - name: service.name (It is added automatically by default)
 
 exporters:
   prometheus:
-    endpoint: "0.0.0.0:8889" # Prometheus scrapes this
+    endpoint: "0.0.0.0:8889"
+    resource_to_telemetry_conversion:
+      enabled: true
+  
   debug:
     verbosity: basic
 
 service:
   pipelines:
-    # 1. Pipeline for Traces (Flutter -> SpanMetrics -> Logs)
+    # 1. Traces Pipeline
     traces:
       receivers: [otlp]
       processors: [batch]
-      exporters: [spanmetrics, debug] # Sends traces to 'spanmetrics' connector
-    
-    # 2. Pipeline for Metrics (SpanMetrics -> Prometheus)
+      exporters: [spanmetrics, debug]
+
+    # 2. Metrics Pipeline
     metrics:
-      receivers: [spanmetrics] # Receives the generated metrics
+      receivers: [spanmetrics]
       processors: [batch]
       exporters: [prometheus]

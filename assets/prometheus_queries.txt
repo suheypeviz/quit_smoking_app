@@ -1,0 +1,7 @@
+up
+
+calls_total
+
+duration_bucket
+
+{job="otel-collector"}

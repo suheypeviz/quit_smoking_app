@@ -45,6 +45,7 @@ class UserRepository {
       cigarettesPerDay: data['cigarettesPerDay'] as int? ?? 0,
       financialTracking: financial,
       name: userName,
+      profilePictureUrl: data['profilePictureUrl'] as String?,
     );
   }
 
@@ -279,6 +280,12 @@ class UserRepository {
       quitDate: profile.quitDateTime,
       cigarettesPerDay: profile.cigarettesPerDay,
       financialTrackingJson: jsonEncode(profile.financialTracking.toJson()),
+      profilePictureUrl: profile.profilePictureUrl,
     );
+  }
+
+  Future<void> saveProfilePictureUrl(String? url) async {
+    final current = await loadProfile();
+    await _saveProfile(current.copyWith(profilePictureUrl: url));
   }
 }

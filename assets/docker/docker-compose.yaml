@@ -9,9 +9,10 @@ services:
     volumes:
       - ./otel-collector-config.yaml:/etc/otel-collector-config.yaml
     ports:
-      - "4317:4317" # OTLP gRPC receiver
-      - "4318:4318" # OTLP HTTP receiver
-      - "8889:8889" # Prometheus metrics exporter (Prometheus scrapes this)
+      - "4317:4317" # OTLP gRPC
+      - "4318:4318" # OTLP HTTP
+      - "8889:8889" # Prometheus Exporter
+    restart: unless-stopped
 
   # 2. Prometheus
   prometheus:
@@ -37,3 +38,75 @@ services:
       - ./grafana-datasources.yaml:/etc/grafana/provisioning/datasources/datasources.yaml
     depends_on:
       - prometheus
+# --- 1. MinIO (Object Storage) ---
+  minio:
+    image: minio/minio:latest
+    container_name: minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /data --console-address ":9001"
+    volumes:
+      - ./minio_data:/data
+    restart: unless-stopped
+
+  # --- 2. PostgreSQL (Database) ---
+  postgres:
+    image: postgres:16-alpine
+    container_name: postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: myappdb
+    volumes:
+      - ./postgres_data:/var/lib/postgresql/data
+      # Add this line to map your script:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql  
+    restart: unless-stopped
+
+  # --- 3. pgAdmin (Database GUI) ---
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: pgadmin
+    ports:
+      - "5050:80" # Access via http://localhost:5050
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: root
+    depends_on:
+      - postgres
+    restart: unless-stopped
+# 1. The Antivirus Engine
+  clamav:
+    image: clamav/clamav:latest
+    container_name: clamav
+    ports:
+      - "3310:3310" # TCP port for scanning
+    volumes:
+      # Persist virus database so it doesn't re-download on every restart
+      - ./clamav_db:/var/lib/clamav 
+
+  # 2. The Webhook Listener (The "Brain")
+  scanner:
+    build: ./scanner
+    container_name: scanner
+    environment:
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minioadmin
+      - CLAMAV_HOST=clamav
+      - CLAMAV_PORT=3310
+    depends_on:
+      - minio
+      - clamav
+    ports:
+      - "5000:5000"
+
+volumes:
+  minio_data:
+  postgres_data:

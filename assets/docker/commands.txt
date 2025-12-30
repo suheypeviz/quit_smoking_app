@@ -5,3 +5,30 @@ docker run -p 9000:9000 -p 9001:9001 -e "MINIO_ROOT_USER=minioadmin" -e "MINIO_R
 
 docker compose up -d
 docker compose restart otel-collector
+
+docker-compose up -d --build
+docker exec minio mc admin config set myminio notify_webhook:1 endpoint="http://scanner:5000/webhook" queue_limit="10"
+docker compose restart minio
+docker exec minio mc event add myminio/quitsmoking arn:minio:sqs::1:webhook --event put
+
+docker-compose down -v  # -v deletes the old data volume
+
+docker exec -it postgres psql -U admin -d myappdb
+
+================
+Add Server:
+
+Click "Add New Server".
+
+General Tab: Name it whatever you want (e.g., "Docker Postgres").
+
+Connection Tab:
+
+Host name/address: postgres (⚠️ Important: Use the docker service name, not localhost)
+
+Port: 5432
+
+Username: admin
+
+Password: password123
+================

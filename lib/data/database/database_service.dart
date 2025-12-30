@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:crypto/crypto.dart';
-import 'package:file/file.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:postgres/postgres.dart';
 import '../../core/constants/asset_paths.dart';
@@ -103,7 +102,8 @@ class DatabaseService {
           cigarettes_per_day INTEGER DEFAULT 0,
           financial_tracking_json TEXT,
           refresh_token_hash VARCHAR(255),
-          token_revoked_at TIMESTAMP
+          token_revoked_at TIMESTAMP,
+          profile_picture_url VARCHAR(500)
         );
       """);
 
@@ -121,6 +121,15 @@ class DatabaseService {
         await _connection!.execute("""
           ALTER TABLE users 
           ADD COLUMN IF NOT EXISTS token_revoked_at TIMESTAMP;
+        """);
+      } catch (e) {
+        // Column might already exist, ignore
+      }
+
+      try {
+        await _connection!.execute("""
+          ALTER TABLE users 
+          ADD COLUMN IF NOT EXISTS profile_picture_url VARCHAR(500);
         """);
       } catch (e) {
         // Column might already exist, ignore
@@ -331,6 +340,7 @@ class DatabaseService {
     required int cigarettesPerDay,
     required String financialTrackingJson,
     String? passwordHash,
+    String? profilePictureUrl,
   }) async {
     await _ensureConnection();
     if (_connection == null) return;
@@ -343,7 +353,7 @@ class DatabaseService {
       // Update current user
       await _connection!.execute(
         Sql.named(
-          'UPDATE users SET user_name = @name, quit_date = @quitDate, cigarettes_per_day = @cigs, financial_tracking_json = @financial WHERE user_id = @id',
+          'UPDATE users SET user_name = @name, quit_date = @quitDate, cigarettes_per_day = @cigs, financial_tracking_json = @financial, profile_picture_url = @profilePic WHERE user_id = @id',
         ),
         parameters: {
           'id': _currentUserId,
@@ -351,6 +361,7 @@ class DatabaseService {
           'quitDate': quitDate,
           'cigs': cigarettesPerDay,
           'financial': financialTrackingJson,
+          'profilePic': profilePictureUrl,
         },
       );
     } catch (e) {
@@ -399,7 +410,7 @@ class DatabaseService {
     try {
       final result = await _connection!.execute(
         Sql.named(
-          'SELECT user_name, quit_date, cigarettes_per_day, financial_tracking_json FROM users WHERE user_id = @id LIMIT 1',
+          'SELECT user_name, quit_date, cigarettes_per_day, financial_tracking_json, profile_picture_url FROM users WHERE user_id = @id LIMIT 1',
         ),
         parameters: {'id': _currentUserId},
       );
@@ -412,6 +423,7 @@ class DatabaseService {
         'quitDate': row[1] as DateTime?,
         'cigarettesPerDay': row[2] as int,
         'financialTrackingJson': row[3] as String?,
+        'profilePictureUrl': row[4] as String?,
       };
     } catch (e) {
       print('Error getting user: $e');
@@ -429,7 +441,7 @@ class DatabaseService {
     try {
       final result = await _connection!.execute(
         Sql.named(
-          'SELECT user_id, user_name, quit_date, cigarettes_per_day, financial_tracking_json FROM users WHERE user_name = @name AND password_hash = @hash LIMIT 1',
+          'SELECT user_id, user_name, quit_date, cigarettes_per_day, financial_tracking_json, profile_picture_url FROM users WHERE user_name = @name AND password_hash = @hash LIMIT 1',
         ),
         parameters: {'name': username, 'hash': passwordHash},
       );
@@ -444,6 +456,7 @@ class DatabaseService {
         'quitDate': row[2] as DateTime?,
         'cigarettesPerDay': row[3] as int,
         'financialTrackingJson': row[4] as String?,
+        'profilePictureUrl': row[5] as String?,
       };
     } catch (e) {
       print('Error logging in: $e');

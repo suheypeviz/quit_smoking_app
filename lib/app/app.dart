@@ -9,11 +9,31 @@ import '../providers/navigation_provider.dart';
 import '../providers/auth_provider.dart';
 import 'theme.dart';
 
-class MyApp extends ConsumerWidget {
+import '../providers/telemetry_provider.dart';
+
+class MyApp extends ConsumerStatefulWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends ConsumerState<MyApp> {
+  @override
+  void initState() {
+    super.initState();
+    // Initialize telemetry and trace app launch
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final telemetry = ref.read(telemetryServiceProvider);
+      telemetry.traceAction('app_launch', () async {
+        // Simulating some startup work or just recording the event
+        await Future.delayed(const Duration(milliseconds: 100));
+      });
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
 
     return MaterialApp(

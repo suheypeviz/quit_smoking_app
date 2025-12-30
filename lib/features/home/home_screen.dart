@@ -171,17 +171,63 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Text(
-                          profile.name,
-                          style: Theme.of(context).textTheme.headlineSmall
-                              ?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 20,
+                    Builder(
+                      builder: (context) {
+                        final profilePicUrl = profile.profilePictureUrl;
+                        return Row(
+                          children: [
+                            // Profile Picture
+                            if (profilePicUrl != null &&
+                                profilePicUrl.isNotEmpty)
+                              Container(
+                                width: 32,
+                                height: 32,
+                                margin: const EdgeInsets.only(right: 8),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  image: DecorationImage(
+                                    image: NetworkImage(profilePicUrl),
+                                    fit: BoxFit.cover,
+                                  ),
+                                  border: Border.all(
+                                    color: Colors.grey.shade300,
+                                    width: 1,
+                                  ),
+                                ),
+                              )
+                            else
+                              Container(
+                                width: 32,
+                                height: 32,
+                                margin: const EdgeInsets.only(right: 8),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Colors.grey.shade200,
+                                  border: Border.all(
+                                    color: Colors.grey.shade300,
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.person,
+                                  size: 18,
+                                  color: Colors.grey.shade500,
+                                ),
                               ),
-                        ),
-                      ],
+                            Flexible(
+                              child: Text(
+                                profile.name,
+                                style: Theme.of(context).textTheme.headlineSmall
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 20,
+                                    ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -212,9 +258,7 @@ class HomeScreen extends ConsumerWidget {
                   context,
                   title: 'Money Saved',
                   value: '\$${totalSaved.toStringAsFixed(0)}',
-                  sub: fin == null
-                      ? 'Set in Financial'
-                      : '+ \$${spendPerDay.toStringAsFixed(0)}/day',
+                  sub: '+ \$${spendPerDay.toStringAsFixed(0)}/day',
                   progress: moneyProgress,
                   color: const Color(0xFF10B981),
                   showTrend: fin != null,

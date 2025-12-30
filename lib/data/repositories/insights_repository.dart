@@ -22,7 +22,7 @@ class InsightsRepository {
         print('Warning: No health insights found in database');
         return [];
       }
-      
+
       return data.map((json) {
         try {
           // Postgres might return JSONB as String or Object depending on driver/type text
@@ -30,17 +30,15 @@ class InsightsRepository {
           var timeline = json['timeline'];
           if (timeline is String) {
             timeline = jsonDecode(timeline);
-          } else if (timeline == null) {
-            timeline = [];
-          }
-          
+          } else
+            timeline ??= [];
+
           var evidenceLinks = json['evidenceLinks'];
           if (evidenceLinks is String) {
             evidenceLinks = jsonDecode(evidenceLinks);
-          } else if (evidenceLinks == null) {
-            evidenceLinks = [];
-          }
-          
+          } else
+            evidenceLinks ??= [];
+
           // Handle array columns that might act similarly
           var categoryIds = json['categoryIds'];
           if (categoryIds == null) {
@@ -96,9 +94,10 @@ class InsightsRepository {
   Future<HealthInsight?> getFeaturedInsight(DateTime date) async {
     final insights = await getInsights();
     if (insights.isEmpty) return null;
-    
+
     // Use date as seed for random selection (same insight per day)
-    final days = date.toUtc().millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
+    final days =
+        date.toUtc().millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
     final random = Random(days);
     return insights[random.nextInt(insights.length)];
   }

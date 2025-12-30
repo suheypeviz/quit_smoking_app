@@ -21,9 +21,10 @@ final userRepositoryProvider = Provider<UserRepository>((ref) {
   return UserRepository(ref.read(databaseServiceProvider));
 });
 
-final userProfileProvider = AsyncNotifierProvider<UserProfileNotifier, domain.UserProfile>(() {
-  return UserProfileNotifier();
-});
+final userProfileProvider =
+    AsyncNotifierProvider<UserProfileNotifier, domain.UserProfile>(() {
+      return UserProfileNotifier();
+    });
 
 class UserProfileNotifier extends AsyncNotifier<domain.UserProfile> {
   UserRepository get _repository => ref.read(userRepositoryProvider);
@@ -52,5 +53,9 @@ class UserProfileNotifier extends AsyncNotifier<domain.UserProfile> {
     await _repository.saveFinancial(financial);
     state = await AsyncValue.guard(() => _repository.loadProfile());
   }
-}
 
+  Future<void> updateProfilePictureUrl(String? url) async {
+    await _repository.saveProfilePictureUrl(url);
+    state = await AsyncValue.guard(() => _repository.loadProfile());
+  }
+}

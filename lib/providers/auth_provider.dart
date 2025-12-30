@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/repositories/user_repository.dart';
 import '../core/services/token_storage_service.dart';
 import 'user_profile_provider.dart';
+import 'telemetry_provider.dart';
 
 // Authentication State
 class AuthState {
@@ -57,18 +58,21 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> login(String username, String password) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
-      final tokens = await _repository.login(username, password);
-      if (tokens != null) {
-        state = state.copyWith(isAuthenticated: true, isLoading: false);
-        // Force refresh user profile
-        _ref.invalidate(userProfileProvider);
-      } else {
-        state = state.copyWith(
-          isAuthenticated: false,
-          isLoading: false,
-          error: 'Invalid username or password',
-        );
-      }
+      final telemetry = _ref.read(telemetryServiceProvider);
+      await telemetry.traceAction('auth_login', () async {
+        final tokens = await _repository.login(username, password);
+        if (tokens != null) {
+          state = state.copyWith(isAuthenticated: true, isLoading: false);
+          // Force refresh user profile
+          _ref.invalidate(userProfileProvider);
+        } else {
+          state = state.copyWith(
+            isAuthenticated: false,
+            isLoading: false,
+            error: 'Invalid username or password',
+          );
+        }
+      });
     } catch (e) {
       state = state.copyWith(
         isAuthenticated: false,
@@ -81,19 +85,22 @@ class AuthNotifier extends StateNotifier<AuthState> {
   Future<void> register(String username, String password) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
-      final tokens = await _repository.register(username, password);
-      if (tokens != null) {
-        // Auto login after register
-        state = state.copyWith(isAuthenticated: true, isLoading: false);
-        // Force refresh user profile
-        _ref.invalidate(userProfileProvider);
-      } else {
-        state = state.copyWith(
-          isAuthenticated: false,
-          isLoading: false,
-          error: 'Username already exists',
-        );
-      }
+      final telemetry = _ref.read(telemetryServiceProvider);
+      await telemetry.traceAction('auth_register', () async {
+        final tokens = await _repository.register(username, password);
+        if (tokens != null) {
+          // Auto login after register
+          state = state.copyWith(isAuthenticated: true, isLoading: false);
+          // Force refresh user profile
+          _ref.invalidate(userProfileProvider);
+        } else {
+          state = state.copyWith(
+            isAuthenticated: false,
+            isLoading: false,
+            error: 'Username already exists',
+          );
+        }
+      });
     } catch (e) {
       state = state.copyWith(
         isAuthenticated: false,
