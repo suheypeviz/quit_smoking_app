@@ -23,7 +23,8 @@ class InsightsRepository {
         return [];
       }
 
-      return data.map((json) {
+      final insights = <HealthInsight>[];
+      for (final json in data) {
         try {
           // Postgres might return JSONB as String or Object depending on driver/type text
           // We ensure timeline and evidenceLinks are Lists
@@ -60,12 +61,16 @@ class InsightsRepository {
           modJson['evidenceLinks'] = evidenceLinks ?? [];
           modJson['categoryIds'] = categoryIds ?? [];
 
-          return HealthInsight.fromJson(modJson);
-        } catch (e) {
-          print('Error parsing health insight: $e');
-          rethrow;
+          insights.add(HealthInsight.fromJson(modJson));
+        } catch (e, stackTrace) {
+          print('Error parsing health insight (skipping): $e');
+          print('Stack trace: $stackTrace');
+          print('JSON data: $json');
+          // Skip invalid items instead of failing the entire operation
+          continue;
         }
-      }).toList();
+      }
+      return insights;
     } catch (e) {
       print('Error in getInsights: $e');
       return [];

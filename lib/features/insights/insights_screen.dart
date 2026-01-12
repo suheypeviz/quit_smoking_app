@@ -16,7 +16,7 @@ class InsightsScreen extends ConsumerWidget {
     final insightsAsync = ref.watch(insightsProvider);
     final categoriesAsync = ref.watch(categoriesProvider);
     final selectedCategory = ref.watch(selectedCategoryProvider);
-    final featuredInsightAsync = ref.watch(featuredInsightProvider(DateTime.now()));
+    final featuredInsightAsync = ref.watch(featuredInsightProvider);
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundLight,
@@ -29,7 +29,10 @@ class InsightsScreen extends ConsumerWidget {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF111814)),
+                    icon: const Icon(
+                      Icons.arrow_back_ios_new,
+                      color: Color(0xFF111814),
+                    ),
                     onPressed: () {
                       if (Navigator.of(context).canPop()) {
                         Navigator.of(context).pop();
@@ -44,9 +47,9 @@ class InsightsScreen extends ConsumerWidget {
                       'Health Insights',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 18,
-                          ),
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 48), // Balance for back button
@@ -62,20 +65,23 @@ class InsightsScreen extends ConsumerWidget {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.insights_outlined, size: 64, color: Colors.grey),
+                          const Icon(
+                            Icons.insights_outlined,
+                            size: 64,
+                            color: Colors.grey,
+                          ),
                           const SizedBox(height: 16),
                           Text(
                             'No insights available',
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  color: Colors.grey,
-                                ),
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(color: Colors.grey),
                           ),
                           const SizedBox(height: 8),
                           ElevatedButton(
                             onPressed: () {
                               ref.invalidate(insightsProvider);
                               ref.invalidate(categoriesProvider);
-                              ref.invalidate(featuredInsightProvider(DateTime.now()));
+                              ref.invalidate(featuredInsightProvider);
                             },
                             child: const Text('Retry'),
                           ),
@@ -83,18 +89,30 @@ class InsightsScreen extends ConsumerWidget {
                       ),
                     );
                   }
-                  
+
                   return categoriesAsync.when(
                     data: (categories) => featuredInsightAsync.when(
                       data: (featuredInsight) {
                         final filtered = selectedCategory == "all"
                             ? all
-                            : all.where((i) => i.categoryIds.contains(selectedCategory)).toList();
+                            : all
+                                  .where(
+                                    (i) => i.categoryIds.contains(
+                                      selectedCategory,
+                                    ),
+                                  )
+                                  .toList();
 
                         // Filter out "all" if it exists, then add it at the beginning
-                        final filteredCategories = categories.where((c) => c.id != "all").toList();
+                        final filteredCategories = categories
+                            .where((c) => c.id != "all")
+                            .toList();
                         final allCategories = [
-                          InsightCategory(id: "all", label: "All", iconKey: "grid_view"),
+                          InsightCategory(
+                            id: "all",
+                            label: "All",
+                            iconKey: "grid_view",
+                          ),
                           ...filteredCategories,
                         ];
 
@@ -102,7 +120,8 @@ class InsightsScreen extends ConsumerWidget {
                           padding: EdgeInsets.zero,
                           children: [
                             // Hero Card (Daily Highlight) - Random per day
-                            if (featuredInsight != null) _buildHeroCard(context, featuredInsight),
+                            if (featuredInsight != null)
+                              _buildHeroCard(context, featuredInsight),
 
                             // Category Filter Chips
                             Padding(
@@ -111,8 +130,11 @@ class InsightsScreen extends ConsumerWidget {
                                 scrollDirection: Axis.horizontal,
                                 child: Row(
                                   children: allCategories.map((category) {
-                                    final active = selectedCategory == category.id;
-                                    final icon = IconMapper.fromKey(category.iconKey);
+                                    final active =
+                                        selectedCategory == category.id;
+                                    final icon = IconMapper.fromKey(
+                                      category.iconKey,
+                                    );
                                     return Padding(
                                       padding: const EdgeInsets.only(right: 12),
                                       child: _buildCategoryChip(
@@ -131,10 +153,16 @@ class InsightsScreen extends ConsumerWidget {
 
                             // Insights List
                             Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
                               child: Column(
                                 children: filtered.map((insight) {
-                                  return _buildInsightItem(context, insight, categories);
+                                  return _buildInsightItem(
+                                    context,
+                                    insight,
+                                    categories,
+                                  );
                                 }).toList(),
                               ),
                             ),
@@ -143,7 +171,8 @@ class InsightsScreen extends ConsumerWidget {
                           ],
                         );
                       },
-                      loading: () => const Center(child: CircularProgressIndicator()),
+                      loading: () =>
+                          const Center(child: CircularProgressIndicator()),
                       error: (err, stack) => Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -152,7 +181,7 @@ class InsightsScreen extends ConsumerWidget {
                             const SizedBox(height: 16),
                             ElevatedButton(
                               onPressed: () {
-                                ref.invalidate(featuredInsightProvider(DateTime.now()));
+                                ref.invalidate(featuredInsightProvider);
                               },
                               child: const Text('Retry'),
                             ),
@@ -160,7 +189,8 @@ class InsightsScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    loading: () => const Center(child: CircularProgressIndicator()),
+                    loading: () =>
+                        const Center(child: CircularProgressIndicator()),
                     error: (err, stack) => Center(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -183,7 +213,11 @@ class InsightsScreen extends ConsumerWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                      const Icon(
+                        Icons.error_outline,
+                        size: 64,
+                        color: Colors.red,
+                      ),
                       const SizedBox(height: 16),
                       Text(
                         'Error loading insights',
@@ -192,9 +226,9 @@ class InsightsScreen extends ConsumerWidget {
                       const SizedBox(height: 8),
                       Text(
                         '$err',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Colors.grey,
-                            ),
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodySmall?.copyWith(color: Colors.grey),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 16),
@@ -202,7 +236,7 @@ class InsightsScreen extends ConsumerWidget {
                         onPressed: () {
                           ref.invalidate(insightsProvider);
                           ref.invalidate(categoriesProvider);
-                          ref.invalidate(featuredInsightProvider(DateTime.now()));
+                          ref.invalidate(featuredInsightProvider);
                         },
                         child: const Text('Retry'),
                       ),
@@ -223,7 +257,9 @@ class InsightsScreen extends ConsumerWidget {
       child: GestureDetector(
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => InsightDetailScreen(insight: insight)),
+          MaterialPageRoute(
+            builder: (_) => InsightDetailScreen(insight: insight),
+          ),
         ),
         child: Container(
           decoration: BoxDecoration(
@@ -280,7 +316,10 @@ class InsightsScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
                           decoration: BoxDecoration(
                             color: AppTheme.primary.withOpacity(0.9),
                             borderRadius: BorderRadius.circular(4),
@@ -325,7 +364,10 @@ class InsightsScreen extends ConsumerWidget {
                                   decoration: BoxDecoration(
                                     color: Colors.white.withOpacity(0.2),
                                     shape: BoxShape.circle,
-                                    border: Border.all(color: Colors.white, width: 2),
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 2,
+                                    ),
                                   ),
                                   child: Center(
                                     child: Text(
@@ -345,7 +387,10 @@ class InsightsScreen extends ConsumerWidget {
                                   decoration: BoxDecoration(
                                     color: Colors.white.withOpacity(0.2),
                                     shape: BoxShape.circle,
-                                    border: Border.all(color: Colors.white, width: 2),
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 2,
+                                    ),
                                   ),
                                   child: Center(
                                     child: Text(
@@ -361,7 +406,10 @@ class InsightsScreen extends ConsumerWidget {
                               ],
                             ),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
                               decoration: BoxDecoration(
                                 color: AppTheme.primary,
                                 borderRadius: BorderRadius.circular(8),
@@ -405,7 +453,8 @@ class InsightsScreen extends ConsumerWidget {
     required String categoryId,
   }) {
     return GestureDetector(
-      onTap: () => ref.read(selectedCategoryProvider.notifier).state = categoryId,
+      onTap: () =>
+          ref.read(selectedCategoryProvider.notifier).state = categoryId,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
@@ -438,7 +487,9 @@ class InsightsScreen extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                color: isActive ? AppTheme.backgroundDark : Colors.grey.shade700,
+                color: isActive
+                    ? AppTheme.backgroundDark
+                    : Colors.grey.shade700,
               ),
             ),
           ],
@@ -447,7 +498,11 @@ class InsightsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildInsightItem(BuildContext context, HealthInsight insight, List<InsightCategory> categories) {
+  Widget _buildInsightItem(
+    BuildContext context,
+    HealthInsight insight,
+    List<InsightCategory> categories,
+  ) {
     // Get icon based on first category using IconMapper
     String? iconKey;
     if (insight.categoryIds.isNotEmpty) {
@@ -479,7 +534,9 @@ class InsightsScreen extends ConsumerWidget {
         child: InkWell(
           onTap: () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (_) => InsightDetailScreen(insight: insight)),
+            MaterialPageRoute(
+              builder: (_) => InsightDetailScreen(insight: insight),
+            ),
           ),
           borderRadius: BorderRadius.circular(12),
           child: Padding(
@@ -502,7 +559,8 @@ class InsightsScreen extends ConsumerWidget {
                     children: [
                       Text(
                         insight.title,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
                             ),
@@ -513,9 +571,9 @@ class InsightsScreen extends ConsumerWidget {
                       Text(
                         insight.subtitle,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: Colors.grey.shade600,
-                              fontSize: 14,
-                            ),
+                          color: Colors.grey.shade600,
+                          fontSize: 14,
+                        ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),

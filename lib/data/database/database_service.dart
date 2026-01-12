@@ -72,20 +72,18 @@ class DatabaseService {
       await connect().timeout(
         const Duration(seconds: 5),
         onTimeout: () {
+          print('Database connection timeout');
+          _connection = null;
           throw TimeoutException(
             'Database connection timeout',
             const Duration(seconds: 5),
           );
         },
       );
-    } on TimeoutException catch (e) {
-      print('Failed to ensure database connection (timeout): $e');
-      _connection = null;
-      rethrow;
     } catch (e) {
       print('Failed to ensure database connection: $e');
       _connection = null;
-      rethrow;
+      // Don't rethrow - let callers handle gracefully by checking _connection
     }
   }
 
@@ -320,9 +318,6 @@ class DatabaseService {
       return result
           .map((r) => {'id': r[0], 'label': r[1], 'icon': r[2]})
           .toList();
-    } on TimeoutException {
-      print('Timeout getting insight categories');
-      return [];
     } catch (e) {
       print('Error getting insight categories: $e');
       return [];
@@ -351,9 +346,6 @@ class DatabaseService {
           'evidenceLinks': r[7],
         };
       }).toList();
-    } on TimeoutException {
-      print('Timeout getting health insights');
-      return [];
     } catch (e) {
       print('Error getting health insights: $e');
       // Return empty list instead of throwing to prevent UI from hanging

@@ -20,8 +20,11 @@ final categoriesProvider = FutureProvider<List<InsightCategory>>((ref) async {
 
 final selectedCategoryProvider = StateProvider<String>((ref) => "all");
 
-final featuredInsightProvider = FutureProvider.family<HealthInsight?, DateTime>((ref, date) async {
+final featuredInsightProvider = FutureProvider<HealthInsight?>((ref) async {
   final repo = ref.read(insightsRepositoryProvider);
-  return await repo.getFeaturedInsight(date);
+  final now = DateTime.now();
+  // Normalize to wait for midnight or just pass now if repo handles normalization,
+  // but to be safe and consistent with previous logic, we keep using the date.
+  // Ideally, use a normalized date (midnight) to ensure stability throughout the day.
+  return await repo.getFeaturedInsight(now);
 });
-
